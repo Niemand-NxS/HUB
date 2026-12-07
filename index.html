@@ -94,6 +94,9 @@ dialog[open] .page>*{animation:rise .7s cubic-bezier(.2,.8,.2,1) both}
 dialog[open] .page>:nth-child(2){animation-delay:.06s}dialog[open] .page>:nth-child(3){animation-delay:.12s}dialog[open] .page>:nth-child(4){animation-delay:.18s}dialog[open] .page>:nth-child(5){animation-delay:.24s}dialog[open] .page>:nth-child(6){animation-delay:.3s}
 .car #ds img{transition:transform .4s cubic-bezier(.2,.8,.2,1),opacity .4s}.car #ds img:hover{transform:scale(1.015)}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.hero .himg,.hero .htx>*,.grid li.re,dialog[open],dialog[open] .page>*{animation:none!important}.js .reveal{opacity:1;transform:none;transition:none}}
+dialog.morph{animation:dFade .4s ease both}@keyframes dFade{from{opacity:0}}
+dialog[open] .page>#di{animation:none;position:relative;z-index:5}dialog.out{animation:dOut .4s ease-in forwards}
+dialog.out .page>:not(#di){opacity:0;transition:opacity .25s}
 </style></head><body><div class="w">
 <header><img src="nxs.png" alt="NxS"><h1>HUB</h1><a href="https://github.com/Niemand-NxS">GitHub</a></header>
 <main><section class="hero" id="hero" aria-label="Empfohlen"><div class="blobs" aria-hidden="true"><i></i><i></i><i></i></div><a class="slide" id="hs" href="#"><div class="himg"><img id="hi" alt="" width="640" height="400"></div><div class="htx"><span class="kick" id="hk"></span><h2 id="ht"></h2><p id="hp"></p><span class="hbtn"><b>Jetzt spielen</b><em>Mehr erfahren</em></span></div></a></section>
@@ -141,7 +144,7 @@ const nv=sh.querySelectorAll('.nav');nv.forEach(n=>n.hidden=ims.length<2);pips.h
 const upd=()=>{const c=ds.scrollLeft+ds.clientWidth/2;let k=0,best=1e9;ims.forEach((m,i)=>{const dd=Math.abs(m.offsetLeft-ds.offsetLeft+m.clientWidth/2-c);if(dd<best){best=dd;k=i}});[...pips.children].forEach((p,i)=>p.setAttribute('aria-current',i==k));nv[0].style.opacity=k?1:.35;nv[1].style.opacity=k<ims.length-1?1:.35};
 ds.onscroll=upd;upd();nv.forEach(n=>n.onclick=()=>ds.scrollBy({left:+n.dataset.d*ds.clientWidth*.8}));ds.onkeydown=e=>{if(e.key=='ArrowRight'||e.key=='ArrowLeft'){e.preventDefault();ds.scrollBy({left:(e.key=='ArrowRight'?1:-1)*ds.clientWidth*.8})}}})
 lastUpdate(r);records(r);
-g('da').href=a.href;g('dg').href='https://github.com/Niemand-NxS/'+r;d.showModal();d.scrollTop=0}));
+g('da').href=a.href;g('dg').href='https://github.com/Niemand-NxS/'+r;morphOpen(a)}));
 const TIME=t=>Math.floor(t/60)+':'+(t%60).toFixed(3).padStart(6,'0'),MIN=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0'),PTS=t=>Math.round(t).toLocaleString('de-DE'),SC=t=>Math.round(t)+' / 100';
 const BOARDS={
 Ideallinie:[['Waldpark','ideallinie-waldpark',1,TIME],['Küstenring','ideallinie-kuestenring',1,TIME],['Alpenpass','ideallinie-alpenpass',1,TIME],['Nürburgring GP','ideallinie-nuerburgring-gp',1,TIME],['Nordschleife','ideallinie-nordschleife',1,TIME]],
@@ -155,5 +158,12 @@ const dates={};let current;
 async function lastUpdate(r){current=r;g('du').textContent='Letztes Update: wird geladen …';
 try{if(!dates[r]){const res=await fetch('https://api.github.com/repos/Niemand-NxS/'+r+'/commits?path=index.html&per_page=1');if(!res.ok)throw 0;const j=await res.json();dates[r]=new Date(j[0].commit.committer.date).toLocaleDateString('de-DE',{day:'numeric',month:'long',year:'numeric'})}
 if(current==r)g('du').textContent='Letztes Update: '+dates[r]}catch{if(current==r)g('du').textContent='Letztes Update: gerade nicht abrufbar'}}
-const closeD=()=>{if(!d.open||d.classList.contains('out'))return;d.classList.add('out');setTimeout(()=>{d.close();d.classList.remove('out')},220)};d.querySelector('.x').onclick=closeD;d.addEventListener('cancel',e=>{e.preventDefault();closeD()});
+let srcImg=null;const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const EZ='cubic-bezier(.2,.8,.2,1)';
+function flip(from,to){const dx=from.left-to.left,dy=from.top-to.top,sx=from.width/to.width,sy=from.height/to.height;return[{transformOrigin:'0 0',transform:`translate(${dx}px,${dy}px) scale(${sx},${sy})`},{transformOrigin:'0 0',transform:'none'}]}
+function morphOpen(a){srcImg=a.querySelector('img');const from=srcImg.getBoundingClientRect();d.classList.add('morph');d.showModal();d.scrollTop=0;const di=g('di');
+if(!calm&&from.width){const to=di.getBoundingClientRect();srcImg.style.visibility='hidden';const an=di.animate(flip(from,to),{duration:600,easing:EZ});an.onfinish=an.oncancel=()=>{srcImg.style.visibility='';d.classList.remove('morph')}}else{d.classList.remove('morph')}}
+const closeD=()=>{if(!d.open||d.classList.contains('out'))return;const di=g('di');d.classList.add('out');
+if(!calm&&srcImg&&d.scrollTop<60){const to=srcImg.getBoundingClientRect(),from=di.getBoundingClientRect();if(to.width&&to.bottom>0&&to.top<innerHeight){srcImg.style.visibility='hidden';di.style.position='relative';di.style.zIndex=5;const an=di.animate(flip(to,from).reverse(),{duration:450,easing:EZ,fill:'forwards'});setTimeout(()=>{d.close();d.classList.remove('out');srcImg.style.visibility='';di.getAnimations().forEach(x=>x.cancel());di.style.position=di.style.zIndex=''},430);return}}
+setTimeout(()=>{d.close();d.classList.remove('out')},220)};d.querySelector('.x').onclick=closeD;d.addEventListener('cancel',e=>{e.preventDefault();closeD()});
 const _show=show;show=function(){_show();let k=0;document.querySelectorAll('.grid li').forEach(l=>{if(l.hidden)return;l.classList.add('in');l.classList.remove('re');void l.offsetWidth;l.style.setProperty('--i',k++);l.classList.add('re')})};</script></body></html>
