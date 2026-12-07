@@ -1,0 +1,17 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Ranglisten der NxS-Spiele: alle dürfen lesen und Einträge anlegen, nichts ändern oder löschen
+    match /boards/{board}/entries/{entry} {
+      allow read: if true;
+      allow create: if request.resource.data.keys().hasOnly(['name', 'value', 'meta', 't'])
+        && request.resource.data.name is string
+        && request.resource.data.name.size() >= 1 && request.resource.data.name.size() <= 16
+        && request.resource.data.value is number
+        && request.resource.data.value >= 15 && request.resource.data.value <= 1800
+        && request.resource.data.meta is string && request.resource.data.meta.size() <= 40
+        && request.resource.data.t is timestamp;
+      allow update, delete: if false;
+    }
+  }
+}
