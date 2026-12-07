@@ -8,7 +8,7 @@ service cloud.firestore {
         && request.resource.data.name is string
         && request.resource.data.name.size() >= 1 && request.resource.data.name.size() <= 16
         && request.resource.data.value is number
-        && request.resource.data.value >= 15 && request.resource.data.value <= 1800
+        && request.resource.data.value > 0 && request.resource.data.value <= 1000000000
         && request.resource.data.meta is string && request.resource.data.meta.size() <= 40
         && request.resource.data.t is timestamp;
       allow update, delete: if false;
