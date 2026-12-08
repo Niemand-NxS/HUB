@@ -11,7 +11,7 @@ body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 Barlow,system-u
 header{display:flex;align-items:center;gap:14px;padding-block:24px}
 header img{width:84px;height:auto;filter:var(--logo)}
 h1{margin:0;font:800 2.1rem/1 "Barlow Condensed",sans-serif;letter-spacing:.08em}
-header a{margin-left:auto;color:var(--mute)}
+header a{color:var(--mute)}header>h1+*{margin-left:auto}
 a{color:inherit} a:focus-visible,button:focus-visible,input:focus-visible{outline:2px solid var(--fg);outline-offset:3px}
 .slide{display:grid;grid-template-columns:1.6fr 1fr;gap:32px;align-items:center;text-decoration:none}
 img{max-width:100%} .slide img,.card img{display:block;width:100%;height:auto;border-radius:6px}
@@ -97,8 +97,30 @@ dialog[open] .page>:nth-child(2){animation-delay:.06s}dialog[open] .page>:nth-ch
 dialog.morph{animation:dFade .4s ease both}@keyframes dFade{from{opacity:0}}
 dialog[open] .page>#di{animation:none;position:relative;z-index:5}dialog.out{animation:dOut .4s ease-in forwards}
 dialog.out .page>:not(#di){opacity:0;transition:opacity .25s}
+
+/* Weihnachten */
+:root{--snow:#fff;--snowline:rgba(110,128,158,.5);--wire:#8a8d93}
+@media(prefers-color-scheme:dark){:root{--snow:#f2f6fb;--snowline:rgba(0,0,0,0);--wire:#4a4d54}}
+#snowc{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:50}
+.garland{position:absolute;top:0;left:0;right:0;height:46px;overflow:hidden;pointer-events:none;z-index:40}
+.garland svg{display:block}.garland .w{fill:none;stroke:var(--wire);stroke-width:1.4}
+.garland .b{animation:tw 3.2s ease-in-out infinite}
+@keyframes tw{50%{opacity:.62}}
+.card{position:relative}
+.card::before,.slide .himg::before{content:"";position:absolute;left:-3px;right:-3px;top:-9px;height:24px;z-index:3;pointer-events:none;
+background:var(--snow);filter:drop-shadow(0 1px 1px var(--snowline));
+-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='24' viewBox='0 0 140 24'%3E%3Cpath d='M0 4Q35 -1 70 4T140 4V9Q132 21 122 11Q112 19 100 10Q90 24 78 12Q68 17 58 9Q46 23 34 11Q24 18 14 9Q6 18 0 9Z'/%3E%3C/svg%3E") 0 0/140px 24px repeat-x;
+mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='24' viewBox='0 0 140 24'%3E%3Cpath d='M0 4Q35 -1 70 4T140 4V9Q132 21 122 11Q112 19 100 10Q90 24 78 12Q68 17 58 9Q46 23 34 11Q24 18 14 9Q6 18 0 9Z'/%3E%3C/svg%3E") 0 0/140px 24px repeat-x;
+transform-origin:50% 0;transform:scaleY(0);animation:cap 26s cubic-bezier(.3,.6,.3,1) 1.2s forwards}
+.slide .himg{position:relative}.slide .himg::before{left:6px;right:6px}
+.grid li:nth-child(3n+2) .card::before{-webkit-mask-position:-47px 0;mask-position:-47px 0;animation-delay:3s}
+.grid li:nth-child(3n) .card::before{-webkit-mask-position:-95px 0;mask-position:-95px 0;animation-delay:5s}
+@keyframes cap{to{transform:scaleY(1)}}
+html.nosnow #snowc,html.nosnow .card::before,html.nosnow .slide .himg::before{display:none}
+@media(prefers-reduced-motion:reduce){.card::before,.slide .himg::before{animation:none;transform:none}.garland .b{animation:none}}
+#snowb{margin-left:auto}#snowb+a{margin-left:18px}header #snowb[aria-pressed=false]{opacity:.55}
 </style></head><body><div class="w">
-<header><img src="nxs.png" alt="NxS"><h1>HUB</h1><a href="https://github.com/Niemand-NxS">GitHub</a></header>
+<header><img src="nxs.png" alt="NxS"><h1>HUB</h1><button id="snowb" aria-pressed="true" title="Schnee an/aus">❄ Schnee</button><a href="https://github.com/Niemand-NxS">GitHub</a></header>
 <main><section class="hero" id="hero" aria-label="Empfohlen"><div class="blobs" aria-hidden="true"><i></i><i></i><i></i></div><a class="slide" id="hs" href="#"><div class="himg"><img id="hi" alt="" width="640" height="400"></div><div class="htx"><span class="kick" id="hk"></span><h2 id="ht"></h2><p id="hp"></p><span class="hbtn"><b>Jetzt spielen</b><em>Mehr erfahren</em></span></div></a></section>
 <script>
 const HERO=[['Ideallinie','Ideallinie','Racing-Simulation mit Rennen, Crash-Modus, Zeitfahren und freier Fahrt.','Rennen','#d39a24','#c2402f'],['surfer','CosmoRider','Mit dem Hoverboard durch den Asteroidengürtel, endlos oder in zehn Leveln.','Weltraum','#6d4fd0','#b79df2'],['SPYDER','SPYDER','Steuere eine Roboterspinne mit realistischen Bewegungen.','Action','#1f3d82','#b4bcc8'],['RTG','Rogue Avenue','Offene Großstadt, eigene Werkstatt, Autos und Action.','Action','#d9822b','#4a78b0'],['Zug-Sim','Zug Simulator','Pünktlich und auf den Meter genau: Fahre Züge durch ganze Landschaften.','Rennen','#4f8f78','#c9a24a']];
@@ -166,4 +188,30 @@ if(!calm&&from.width){const to=di.getBoundingClientRect();srcImg.style.visibilit
 const closeD=()=>{if(!d.open||d.classList.contains('out'))return;const di=g('di');d.classList.add('out');
 if(!calm&&srcImg&&d.scrollTop<60){const to=srcImg.getBoundingClientRect(),from=di.getBoundingClientRect();if(to.width&&to.bottom>0&&to.top<innerHeight){srcImg.style.visibility='hidden';di.style.position='relative';di.style.zIndex=5;const an=di.animate(flip(to,from).reverse(),{duration:450,easing:EZ,fill:'forwards'});setTimeout(()=>{d.close();d.classList.remove('out','morph');srcImg.style.visibility='';di.getAnimations().forEach(x=>x.cancel());di.style.position=di.style.zIndex=''},430);return}}
 setTimeout(()=>{d.close();d.classList.remove('out','morph')},220)};d.querySelector('.x').onclick=closeD;d.addEventListener('cancel',e=>{e.preventDefault();closeD()});
-const _show=show;show=function(){_show();let k=0;document.querySelectorAll('.grid li').forEach(l=>{if(l.hidden)return;l.classList.add('in');l.classList.remove('re');void l.offsetWidth;l.style.setProperty('--i',k++);l.classList.add('re')})};</script></body></html>
+const _show=show;show=function(){_show();let k=0;document.querySelectorAll('.grid li').forEach(l=>{if(l.hidden)return;l.classList.add('in');l.classList.remove('re');void l.offsetWidth;l.style.setProperty('--i',k++);l.classList.add('re')})};</script><script>
+(()=>{const R=document.documentElement,calm=matchMedia('(prefers-reduced-motion:reduce)').matches;let on=true;
+try{on=localStorage.getItem('nxs_snow')!=='0'}catch(e){}
+const b=document.getElementById('snowb');
+function set(v){on=v;R.classList.toggle('nosnow',!v);b.setAttribute('aria-pressed',v);try{localStorage.setItem('nxs_snow',v?'1':'0')}catch(e){}}
+b.onclick=()=>set(!on);set(on);
+/* Lichterkette */
+const gl=document.createElement('div');gl.className='garland';gl.setAttribute('aria-hidden','true');document.body.prepend(gl);
+const COLS=['#b8392f','#3f7d4a','#d4a43a','#4f74ad'];
+function garland(){const W=Math.max(innerWidth,320),P=150;let h='<svg width="'+W+'" height="46" viewBox="0 0 '+W+' 46"><path class="w" d="M-2 2';let bulbs='',n=0;
+for(let x=0;x<W+P;x+=P){h+=' Q'+(x+P/2)+' 34 '+(x+P)+' 2';for(const t of[.18,.38,.62,.82]){const px=(1-t)*(1-t)*x+2*(1-t)*t*(x+P/2)+t*t*(x+P),py=(1-t)*(1-t)*2+2*(1-t)*t*34+t*t*2;
+bulbs+='<g class="b" style="animation-delay:'+(n%5*.6)+'s"><rect x="'+(px-2)+'" y="'+(py-1)+'" width="4" height="5" fill="'+getComputedStyle(R).getPropertyValue('--wire')+'"/><ellipse cx="'+px+'" cy="'+(py+9)+'" rx="4.2" ry="6" fill="'+COLS[n%4]+'"/></g>';n++}}
+gl.innerHTML=h+'"/>'+bulbs+'</svg>'}
+garland();let rt;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(garland,150)});
+/* Schneefall */
+if(calm)return;const c=document.createElement('canvas');c.id='snowc';c.setAttribute('aria-hidden','true');document.body.append(c);const x=c.getContext('2d');
+let W,H,F=[],dark=matchMedia('(prefers-color-scheme:dark)');
+function size(){const d=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;c.width=W*d;c.height=H*d;x.setTransform(d,0,0,d,0,0);const N=Math.round(Math.min(130,Math.max(45,W/12)));while(F.length<N)F.push(mk(true));F.length=N}
+function mk(init){const r=Math.random();return{x:Math.random()*W,y:init?Math.random()*H:-8,r:r<.7?1.2+Math.random()*1.4:2.6+Math.random()*1.8,v:.35+Math.random()*.7,p:Math.random()*6.28,s:.4+Math.random()*.8}}
+size();addEventListener('resize',size);let t0=0;
+function tick(t){requestAnimationFrame(tick);if(!on||document.hidden){if(!on)x.clearRect(0,0,W,H);return}
+const dt=Math.min((t-t0)/16.7,3)||1;t0=t;x.clearRect(0,0,W,H);const dk=dark.matches;
+for(const f of F){f.y+=f.v*(f.r/2.2+.5)*dt;f.p+=.012*dt;f.x+=Math.sin(f.p)*f.s*dt*.6;if(f.y>H+8||f.x<-10||f.x>W+10){Object.assign(f,mk(false));f.x=Math.random()*W}
+if(!dk){x.fillStyle='rgba(110,128,158,.28)';x.beginPath();x.arc(f.x,f.y,f.r+.9,0,6.283);x.fill()}
+x.fillStyle=dk?'rgba(245,248,252,.88)':'rgba(255,255,255,.97)';x.beginPath();x.arc(f.x,f.y,f.r,0,6.283);x.fill()}}
+requestAnimationFrame(tick)})();
+</script></body></html>
