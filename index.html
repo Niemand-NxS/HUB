@@ -119,8 +119,22 @@ transform-origin:50% 0;transform:scaleY(0);animation:cap 26s cubic-bezier(.3,.6,
 html.nosnow #snowc,html.nosnow .card::before,html.nosnow .slide .himg::before{display:none}
 @media(prefers-reduced-motion:reduce){.card::before,.slide .himg::before{animation:none;transform:none}.garland .b{animation:none}}
 #snowb{margin-left:auto}#snowb+a{margin-left:18px}header #snowb[aria-pressed=false]{opacity:.55}
+
+/* Konto */
+#accb{max-width:11em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#acc{inset:0;margin:auto;width:min(400px,92vw);height:fit-content;max-height:90dvh;border-radius:14px;border:1px solid var(--soft);background:var(--bg);padding:26px;overflow:auto;animation:dIn .3s cubic-bezier(.2,.8,.2,1)}
+#acc::backdrop{background:rgba(0,0,0,.5)}
+#acc h2{font-size:2rem;margin:0 0 4px}#acc p{margin:0 0 14px;color:var(--mute)}
+#acc form{display:grid;gap:12px}#acc label{display:grid;gap:4px;font-size:.9rem;color:var(--mute)}#acc input{width:100%}
+#acc .tabs{margin-bottom:16px}
+#acc .go{background:var(--fg);color:var(--bg);border-radius:6px;padding:12px;text-align:center}
+#acc .err{color:#b3392f;min-height:1.2em;font-size:.92rem;margin:0}
+@media(prefers-color-scheme:dark){#acc .err{color:#e8776c}}
+#acc .row{display:flex;gap:18px;flex-wrap:wrap;align-items:center}
+#acc .x2{position:absolute;top:10px;right:14px;font-size:1.4rem;line-height:1}
+.me{font-weight:700}
 </style></head><body><div class="w">
-<header><img src="nxs.png" alt="NxS"><h1>HUB</h1><button id="snowb" aria-pressed="true" title="Schnee an/aus">❄ Schnee</button><a href="https://github.com/Niemand-NxS">GitHub</a></header>
+<header><img src="nxs.png" alt="NxS"><h1>HUB</h1><button id="accb">Anmelden</button><button id="snowb" aria-pressed="true" title="Schnee an/aus">❄ Schnee</button><a href="https://github.com/Niemand-NxS">GitHub</a></header>
 <main><section class="hero" id="hero" aria-label="Empfohlen"><div class="blobs" aria-hidden="true"><i></i><i></i><i></i></div><a class="slide" id="hs" href="#"><div class="himg"><img id="hi" alt="" width="640" height="400"></div><div class="htx"><span class="kick" id="hk"></span><h2 id="ht"></h2><p id="hp"></p><span class="hbtn"><b>Jetzt spielen</b><em>Mehr erfahren</em></span></div></a></section>
 <script>
 const HERO=[['SlimeBound','Mucoria','Schleim-Dungeon-Abenteuer: Dorf, Portale, Bosse und bis zu fünf Spieler.','Action','#4aa35a','#7a52c8'],['Ideallinie','Ideallinie','Racing-Simulation mit Rennen, Crash-Modus, Zeitfahren und freier Fahrt.','Rennen','#d39a24','#c2402f'],['surfer','CosmoRider','Mit dem Hoverboard durch den Asteroidengürtel, endlos oder in zehn Leveln.','Weltraum','#6d4fd0','#b79df2'],['SPYDER','SPYDER','Steuere eine Roboterspinne mit realistischen Bewegungen.','Action','#1f3d82','#b4bcc8'],['RTG','Rogue Avenue','Offene Großstadt, eigene Werkstatt, Autos und Action.','Action','#d9822b','#4a78b0'],['Zug-Sim','Zug Simulator','Pünktlich und auf den Meter genau: Fahre Züge durch ganze Landschaften.','Rennen','#4f8f78','#c9a24a']];
@@ -175,7 +189,7 @@ surfer:[['Endlos · Alle Zonen','surfer-e',0,PTS],['Staubgürtel','surfer-z0',0,
 Atemius:[['Überlebenszeit','atemius-ueberleben',0,MIN]],
 'ATEMIUS-Core':[['Überlebenszeit','atemius-core-ueberleben',0,MIN]],
 'Neon-Flight':[['Endlos','neonflight-endlos',0,PTS]]};
-async function records(r){const box=g('dr');box.hidden=true;const bs=BOARDS[r];if(!bs)return;const out=await Promise.all(bs.map(async([n,id,asc,f])=>{try{const res=await fetch('https://firestore.googleapis.com/v1/projects/hub-infos/databases/(default)/documents/boards/'+id+':runQuery?key=AIzaSyCiMQjFS-J8J8yQKyBiod51qoAEccQjCGM',{method:'POST',body:JSON.stringify({structuredQuery:{from:[{collectionId:'entries'}],orderBy:[{field:{fieldPath:'value'},direction:asc?'ASCENDING':'DESCENDING'}],limit:5}})});if(!res.ok)throw 0;return[n,f,(await res.json()).filter(x=>x.document).map(x=>x.document.fields)]}catch{return[n,f,null]}}));if(current!=r)return;if(!out.some(o=>o[2]))return;g('drl').replaceChildren(...out.map(([n,f,l])=>{const d=document.createElement('div'),h=document.createElement('h4');h.textContent=n;d.append(h);if(!l||!l.length){const e=document.createElement('small');e.textContent=l?'Noch kein Eintrag':'nicht erreichbar';d.append(e)}else{const ol=document.createElement('ol');l.forEach(x=>{const li=document.createElement('li'),a=document.createElement('span'),b=document.createElement('b');a.textContent=x.name.stringValue;b.textContent=f(+(x.value.doubleValue??x.value.integerValue));li.append(a,b);ol.append(li)});d.append(ol)}return d}));box.hidden=false}
+async function records(r){const box=g('dr');box.hidden=true;const bs=BOARDS[r];if(!bs)return;const out=await Promise.all(bs.map(async([n,id,asc,f])=>{try{const res=await fetch('https://firestore.googleapis.com/v1/projects/hub-infos/databases/(default)/documents/boards/'+id+':runQuery?key=AIzaSyCiMQjFS-J8J8yQKyBiod51qoAEccQjCGM',{method:'POST',body:JSON.stringify({structuredQuery:{from:[{collectionId:'entries'}],orderBy:[{field:{fieldPath:'value'},direction:asc?'ASCENDING':'DESCENDING'}],limit:5}})});if(!res.ok)throw 0;return[n,f,(await res.json()).filter(x=>x.document).map(x=>x.document.fields)]}catch{return[n,f,null]}}));if(current!=r)return;if(!out.some(o=>o[2]))return;g('drl').replaceChildren(...out.map(([n,f,l])=>{const d=document.createElement('div'),h=document.createElement('h4');h.textContent=n;d.append(h);if(!l||!l.length){const e=document.createElement('small');e.textContent=l?'Noch kein Eintrag':'nicht erreichbar';d.append(e)}else{const ol=document.createElement('ol');l.forEach(x=>{const li=document.createElement('li'),a=document.createElement('span'),b=document.createElement('b');a.textContent=x.name.stringValue;if(x.uid&&window.NXHUB&&NXHUB.uid()===x.uid.stringValue){li.className='me';a.textContent+=' (du)'}b.textContent=f(+(x.value.doubleValue??x.value.integerValue));li.append(a,b);ol.append(li)});d.append(ol)}return d}));box.hidden=false}
 const dates={};let current;
 async function lastUpdate(r){current=r;g('du').textContent='Letztes Update: wird geladen …';
 try{if(!dates[r]){const res=await fetch('https://api.github.com/repos/Niemand-NxS/'+r+'/commits?path=index.html&per_page=1');if(!res.ok)throw 0;const j=await res.json();dates[r]=new Date(j[0].commit.committer.date).toLocaleDateString('de-DE',{day:'numeric',month:'long',year:'numeric'})}
@@ -214,4 +228,34 @@ for(const f of F){f.y+=f.v*(f.r/2.2+.5)*dt;f.p+=.012*dt;f.x+=Math.sin(f.p)*f.s*d
 if(!dk){x.fillStyle='rgba(110,128,158,.28)';x.beginPath();x.arc(f.x,f.y,f.r+.9,0,6.283);x.fill()}
 x.fillStyle=dk?'rgba(245,248,252,.88)':'rgba(255,255,255,.97)';x.beginPath();x.arc(f.x,f.y,f.r,0,6.283);x.fill()}}
 requestAnimationFrame(tick)})();
+</script><dialog id="acc" aria-labelledby="at"><button class="x2" id="ax" aria-label="Schließen">×</button><div id="av"></div></dialog>
+<script>
+(()=>{const K='AIzaSyCiMQjFS-J8J8yQKyBiod51qoAEccQjCGM',IT='https://identitytoolkit.googleapis.com/v1/accounts:',$=i=>document.getElementById(i);
+const ld=()=>{try{return JSON.parse(localStorage.getItem('nxs_auth')||'null')}catch(e){return null}};
+const sv=a=>{try{a?localStorage.setItem('nxs_auth',JSON.stringify(a)):localStorage.removeItem('nxs_auth')}catch(e){}};
+window.NXHUB={uid:()=>(ld()||{}).uid||''};
+const ERR={EMAIL_EXISTS:'Diese E-Mail ist schon registriert.',INVALID_LOGIN_CREDENTIALS:'E-Mail oder Passwort stimmt nicht.',EMAIL_NOT_FOUND:'E-Mail oder Passwort stimmt nicht.',INVALID_PASSWORD:'E-Mail oder Passwort stimmt nicht.',WEAK_PASSWORD:'Das Passwort braucht mindestens 6 Zeichen.',INVALID_EMAIL:'Die E-Mail-Adresse ist ungültig.',MISSING_PASSWORD:'Bitte ein Passwort eingeben.',TOO_MANY_ATTEMPTS_TRY_LATER:'Zu viele Versuche, bitte später erneut probieren.',OPERATION_NOT_ALLOWED:'Die Anmeldung ist in Firebase noch nicht aktiviert (Authentication, Anmeldemethode, E-Mail/Passwort).',USER_DISABLED:'Dieses Konto ist gesperrt.'};
+async function call(ep,body){let r;try{r=await fetch(IT+ep+'?key='+K,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})}catch(e){throw new Error('Keine Verbindung.')}
+const j=await r.json().catch(()=>({}));if(!r.ok){const c=((j.error||{}).message||'').split(/[ :]/)[0];throw new Error(ERR[c]||'Das hat nicht geklappt'+(c?' ('+c+')':'')+'.')}return j}
+function mkAcct(j,email,name){return{uid:j.localId,email,name,rt:j.refreshToken,idt:j.idToken,exp:Date.now()+(+j.expiresIn||3600)*1000}}
+function done(a){sv(a);try{localStorage.setItem('nxs_name',a.name)}catch(e){}paint();view()}
+const btn=$('accb'),dl=$('acc'),av=$('av');let mode='in';
+function paint(){const a=ld();btn.textContent=a?a.name:'Anmelden';btn.title=a?'Konto':'Anmelden'}
+function el(h){const t=document.createElement('template');t.innerHTML=h.trim();return t.content.firstChild}
+function view(msg){const a=ld();av.replaceChildren();
+if(a){const v=el('<div><h2 id="at"></h2><p>Angemeldet mit <span id="ae"></span>. Deine Rekorde in Ideallinie, CosmoRider, ATEMIUS, Zug Simulator und Neon Flight werden unter diesem Namen gespeichert. Mucoria bietet ihn beim Anlegen deines Schleims als Namen an.</p><form id="nf"><label>Anzeigename<input id="nn" maxlength="16" required autocomplete="nickname"></label><p class="err" id="ae2" role="alert"></p><div class="row"><button class="go" style="flex:1">Namen speichern</button><button type="button" id="lo">Abmelden</button></div></form></div>');
+v.querySelector('#at').textContent=a.name;v.querySelector('#ae').textContent=a.email;v.querySelector('#nn').value=a.name;av.append(v);
+$('lo').onclick=()=>{sv(null);paint();mode='in';view()};
+$('nf').onsubmit=async e=>{e.preventDefault();const n=$('nn').value.trim().slice(0,16),er=$('ae2');if(!n)return;er.textContent='';try{const t=await token();await call('update',{idToken:t,displayName:n,returnSecureToken:false});const c=ld();c.name=n;done(c);view();$('ae2').textContent='Gespeichert.'}catch(x){er.textContent=x.message}};return}
+const reg=mode=='up';
+const v=el('<div><h2 id="at">'+(reg?'Konto erstellen':'Anmelden')+'</h2><p>Ein Konto für alle NxS-Spiele.</p><div class="tabs" role="group"><button type="button" data-m="in" aria-pressed="'+!reg+'">Anmelden</button><button type="button" data-m="up" aria-pressed="'+reg+'">Registrieren</button></div><form id="af">'+(reg?'<label>Anzeigename<input id="an" maxlength="16" required autocomplete="nickname"></label>':'')+'<label>E-Mail<input id="am" type="email" required autocomplete="email"></label><label>Passwort<input id="ap" type="password" minlength="6" required autocomplete="'+(reg?'new-password':'current-password')+'"></label><p class="err" id="ar" role="alert"></p><button class="go">'+(reg?'Konto erstellen':'Anmelden')+'</button></form></div>');
+av.append(v);if(msg)$('ar').textContent=msg;
+v.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{mode=b.dataset.m;view()});
+$('af').onsubmit=async e=>{e.preventDefault();const er=$('ar'),em=$('am').value.trim(),pw=$('ap').value,sb=e.submitter||$('af').querySelector('.go');er.textContent='';sb.disabled=true;
+try{if(reg){const n=$('an').value.trim().slice(0,16);const j=await call('signUp',{email:em,password:pw,returnSecureToken:true});await call('update',{idToken:j.idToken,displayName:n,returnSecureToken:false}).catch(()=>0);done(mkAcct(j,em,n))}
+else{const j=await call('signInWithPassword',{email:em,password:pw,returnSecureToken:true});done(mkAcct(j,em,(j.displayName||em.split('@')[0]).slice(0,16)))}}
+catch(x){er.textContent=x.message}sb.disabled=false}}
+async function token(){const a=ld();if(!a)throw new Error('Nicht angemeldet.');if(a.idt&&a.exp>Date.now()+60000)return a.idt;const r=await fetch('https://securetoken.googleapis.com/v1/token?key='+K,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'grant_type=refresh_token&refresh_token='+encodeURIComponent(a.rt)});if(!r.ok){sv(null);paint();throw new Error('Bitte neu anmelden.')}const j=await r.json();a.idt=j.id_token;a.rt=j.refresh_token||a.rt;a.exp=Date.now()+(+j.expires_in||3600)*1000;sv(a);return a.idt}
+btn.onclick=()=>{view();dl.showModal()};$('ax').onclick=()=>dl.close();dl.addEventListener('click',e=>{if(e.target===dl)dl.close()});
+addEventListener('storage',e=>{if(e.key=='nxs_auth')paint()});paint()})();
 </script></body></html>
