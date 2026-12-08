@@ -111,11 +111,11 @@ dialog.out .page>:not(#di){opacity:0;transition:opacity .25s}
 background:var(--snow);filter:drop-shadow(0 1px 1px var(--snowline));
 -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='22' viewBox='0 0 160 22'%3E%3Cpath d='M0 7Q10 0 22 4Q34 -1 48 4Q62 1 74 5Q88 0 100 4Q114 0 126 5Q140 1 150 4Q156 5 160 7V10Q154 20 146 11Q138 18 128 10Q116 22 104 11Q94 17 84 9Q72 21 60 10Q50 16 40 9Q28 20 18 10Q8 17 0 10Z'/%3E%3C/svg%3E") 0 0/160px 22px repeat-x;
 mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='22' viewBox='0 0 160 22'%3E%3Cpath d='M0 7Q10 0 22 4Q34 -1 48 4Q62 1 74 5Q88 0 100 4Q114 0 126 5Q140 1 150 4Q156 5 160 7V10Q154 20 146 11Q138 18 128 10Q116 22 104 11Q94 17 84 9Q72 21 60 10Q50 16 40 9Q28 20 18 10Q8 17 0 10Z'/%3E%3C/svg%3E") 0 0/160px 22px repeat-x;
-transform-origin:50% 0;transform:scaleY(0);transition:translate .2s;animation:cap 26s cubic-bezier(.3,.6,.3,1) 1.2s forwards}
+transition:translate .2s}
 .card:hover::before,.card:focus-visible::before{translate:0 -5px}
 .slide .himg{position:relative}.slide .himg::before{left:12px;right:12px}
-.grid li:nth-child(3n+2) .card::before{-webkit-mask-position:-53px 0;mask-position:-53px 0;animation-delay:3s}
-.grid li:nth-child(3n) .card::before{-webkit-mask-position:-107px 0;mask-position:-107px 0;animation-delay:5s}
+.grid li:nth-child(3n+2) .card::before{-webkit-mask-position:-53px 0;mask-position:-53px 0}
+.grid li:nth-child(3n) .card::before{-webkit-mask-position:-107px 0;mask-position:-107px 0}
 @keyframes cap{to{transform:scaleY(1)}}
 html.nosnow #snowc,html.nosnow .card::before,html.nosnow .slide .himg::before{display:none}
 @media(prefers-reduced-motion:reduce){.card::before,.slide .himg::before{animation:none;transform:none}.garland .b{animation:none}}
