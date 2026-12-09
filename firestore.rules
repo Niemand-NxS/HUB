@@ -26,5 +26,36 @@ service cloud.firestore {
         && request.resource.data.j is string && request.resource.data.j.size() <= 30000
         && request.resource.data.t is number;
     }
+
+    // Freunde im HUB: öffentlich nur Name, Code und Spielkennungen; Freundschaften entstehen nur über Anfragen
+    match /hubUsers/{uid} {
+      allow read: if request.auth != null;
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['name', 'code', 'games'])
+        && (!('name' in request.resource.data) || (request.resource.data.name is string && request.resource.data.name.size() <= 16))
+        && (!('code' in request.resource.data) || (request.resource.data.code is string && request.resource.data.code.size() <= 8))
+        && (!('games' in request.resource.data) || request.resource.data.games is map);
+      match /friends/{fid} {
+        allow read: if request.auth != null && request.auth.uid == uid;
+        allow create: if request.auth != null
+          && request.resource.data.keys().hasOnly(['name', 'since'])
+          && request.resource.data.name is string && request.resource.data.name.size() <= 40
+          && request.resource.data.since is timestamp
+          && ((request.auth.uid == uid && exists(/databases/$(database)/documents/friendRequests/$(fid + '_' + uid)))
+              || (request.auth.uid == fid && exists(/databases/$(database)/documents/friendRequests/$(uid + '_' + fid))));
+        allow delete: if request.auth != null && (request.auth.uid == uid || request.auth.uid == fid);
+      }
+    }
+    match /friendRequests/{id} {
+      allow read: if request.auth != null && (resource.data.from == request.auth.uid || resource.data.to == request.auth.uid);
+      allow create: if request.auth != null
+        && request.resource.data.keys().hasOnly(['from', 'fromName', 'to', 'created'])
+        && request.resource.data.from == request.auth.uid
+        && request.resource.data.to is string
+        && id == request.auth.uid + '_' + request.resource.data.to
+        && request.resource.data.fromName is string && request.resource.data.fromName.size() <= 40
+        && request.resource.data.created is timestamp;
+      allow delete: if request.auth != null && (resource.data.from == request.auth.uid || resource.data.to == request.auth.uid);
+    }
   }
 }
