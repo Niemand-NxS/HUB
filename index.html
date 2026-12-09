@@ -169,8 +169,8 @@ const info={"RTG": ["Rogue Avenue ist ein Action-Spiel in einer offenen Großsta
 const d=document.getElementById('d'),g=i=>document.getElementById(i);
 document.querySelectorAll('.card,.slide').forEach(a=>a.addEventListener('click',e=>{
 if(e.ctrlKey||e.metaKey||e.shiftKey||(a.className=='slide'&&e.target.tagName=='B'))return;
-const r=a.href.split('/').filter(Boolean).pop(),x=info[r];if(!x||!d.showModal)return;e.preventDefault();
-const c=document.querySelector('.grid a[href="'+a.getAttribute('href')+'"]');
+const r=a.href.split('?')[0].split('/').filter(Boolean).pop(),x=info[r];if(!x||!d.showModal)return;e.preventDefault();
+const c=document.querySelector('.grid a[href^="'+a.getAttribute('href').split('?')[0]+'"]');
 g('di').src=a.querySelector('img').src;g('di').style.visibility='';
 g('dt').textContent=a.querySelector('h2,h3').textContent;g('dk').textContent=c?c.nextElementSibling.firstChild.textContent:'';
 const li=t=>Object.assign(document.createElement('li'),{textContent:t});
