@@ -15,5 +15,16 @@ service cloud.firestore {
             || (request.auth != null && request.resource.data.uid == request.auth.uid));
       allow update, delete: if false;
     }
+
+    // Profil: Spielstände, die verbundene Spiele für ein HUB-Konto melden; nur der Besitzer darf lesen und schreiben
+    match /profiles/{uid}/games/{game} {
+      allow read, delete: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['game', 'name', 'j', 't'])
+        && request.resource.data.game == game
+        && request.resource.data.name is string && request.resource.data.name.size() <= 40
+        && request.resource.data.j is string && request.resource.data.j.size() <= 30000
+        && request.resource.data.t is number;
+    }
   }
 }
