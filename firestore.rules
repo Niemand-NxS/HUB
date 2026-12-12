@@ -62,5 +62,23 @@ service cloud.firestore {
         && request.resource.data.created is timestamp;
       allow delete: if request.auth != null && (resource.data.from == request.auth.uid || resource.data.to == request.auth.uid);
     }
+
+    // Mucoria: Cloud-Spielstand, nur der Besitzer darf lesen/schreiben (mit Grenzen für Level und Gold)
+    match /players/{uid} {
+      allow read: if request.auth != null && request.auth.uid == uid;
+      allow create: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['v', 'level', 'gold', 'updated', 'data'])
+        && request.resource.data.level is int && request.resource.data.level >= 1 && request.resource.data.level <= 10
+        && request.resource.data.gold is int && request.resource.data.gold >= 0 && request.resource.data.gold <= 3000
+        && request.resource.data.data is string && request.resource.data.data.size() < 60000;
+      allow update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['v', 'level', 'gold', 'updated', 'data'])
+        && request.resource.data.level is int && request.resource.data.level >= resource.data.level && request.resource.data.level <= 100
+        && request.resource.data.level <= resource.data.level + 2
+        && request.resource.data.gold is int && request.resource.data.gold >= 0
+        && request.resource.data.gold <= resource.data.gold + 3000
+        && request.resource.data.data is string && request.resource.data.data.size() < 60000;
+      allow delete: if false;
+    }
   }
 }
