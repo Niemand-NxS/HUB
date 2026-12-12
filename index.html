@@ -354,4 +354,5 @@ const g=document.querySelector('.grid'),key=li=>{const a=li.querySelector('a.car
 function set(v){const s=v=='s';[...vt.children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.v==v));sc.hidden=!s;bar.hidden=s;gr.hidden=s;if(s)no.hidden=true;else if(typeof show=='function')show();try{history.replaceState(null,'',s?'#scratch':location.pathname+location.search)}catch(e){}}
 [...vt.children].forEach(b=>b.onclick=()=>set(b.dataset.v));if(location.hash=='#scratch')set('s');})();
 </script>
+<script src="https://niemand-nxs.github.io/HUB/nxs-chat.js" defer></script>
 </body></html>
