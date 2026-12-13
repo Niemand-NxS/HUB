@@ -1,6 +1,6 @@
 /* NxS Chat – Freunde-Chat und Sprachanruf für alle NxS-Spiele und den HUB.
-   Freundschaften: Firebase (HUB-Konto). Verbindungsaufbau: MQTT (öffentlicher Broker über WebSocket).
-   Danach: WebRTC (Datenkanal für Text, Audio für Anrufe). Verlauf: localStorage (gilt für alle NxS-Spiele). */
+   Freundschaften: Firebase (HUB-Konto). Chat: MQTT (Nachrichten werden gespeichert, bis der Freund sie abholt).
+   Anrufe: Verbindungsaufbau über MQTT, Audio über WebRTC. Verlauf: localStorage (gilt für alle NxS-Spiele). */
 (function () {
   'use strict';
   if (window.NXChat || window !== window.top) return;
@@ -58,11 +58,23 @@
       .then(function (r) { tokBusy = null; return r; });
     return tokBusy;
   }
-  function fsGet(path) {
+  var DOC = 'projects/hub-infos/databases/(default)/documents/';
+  var NOR = { ok: false, status: 0, json: function () { return Promise.resolve({}); } };
+  function fsr(path, o) {
+    o = o || {};
     return tok().then(function (a) {
-      if (!a) return null;
-      return fetch(FS + path + (path.indexOf('?') < 0 ? '?' : '&') + 'key=' + K, { headers: { Authorization: 'Bearer ' + a.idt } }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; });
+      if (!a) return NOR;
+      var u = (path[0] === ':' ? FS.slice(0, -1) + path : FS + path) + (path.indexOf('?') < 0 ? '?' : '&') + 'key=' + K;
+      return fetch(u, { method: o.m || 'GET', headers: { Authorization: 'Bearer ' + a.idt, 'Content-Type': 'application/json' }, body: o.b ? JSON.stringify(o.b) : undefined }).catch(function () { return NOR; });
     });
+  }
+  function sv(x) { return { stringValue: x }; }
+  function fv(d, k) { return d && d.fields && d.fields[k] && d.fields[k].stringValue || ''; }
+  function runQ(coll, field, vals) {
+    var f = vals.length > 1 ? { fieldFilter: { field: { fieldPath: field }, op: 'IN', value: { arrayValue: { values: vals.map(sv) } } } } : { fieldFilter: { field: { fieldPath: field }, op: 'EQUAL', value: sv(vals[0]) } };
+    return fsr(':runQuery', { m: 'POST', b: { structuredQuery: { from: [{ collectionId: coll }], where: f, limit: 20 } } })
+      .then(function (r) { return r.ok ? r.json() : []; })
+      .then(function (a) { return (Array.isArray(a) ? a : []).filter(function (x) { return x.document; }).map(function (x) { return x.document; }); });
   }
 
   /* ---------- Speicher ---------- */
@@ -80,9 +92,10 @@
   var friends = {};         // uid -> {name}
   var pres = {};            // uid -> {o, g, t}
   var client = null, mqttOk = false, brokerIx = 0, fails = 0;
-  var peers = {};           // uid -> P2P
+  var peers = {};           // uid -> WebRTC (nur für Anrufe)
+  var reqs = [];            // eingehende Freundschaftsanfragen
   var call = null;          // {fid, state: out|in|on, t0, muted, stream, lost, resume}
-  var view = { v: 'list', tab: 'chats', k: null };
+  var view = { v: 'list', k: null };
   var open = false;
   var timers = [];
 
@@ -99,11 +112,17 @@
       var s = document.createElement('script'); s.src = MQTT_JS; s.onload = res; s.onerror = rej; document.head.appendChild(s);
     });
   }
-  function pub(to, obj, retain) {
+  function pub(to, obj) {      // Signale (Anruf): schnell, nicht gespeichert
     if (!client || !mqttOk) return false;
     obj.f = me.uid; obj.n = me.name;
     try { client.publish(T + 'u/' + to, JSON.stringify(obj), { qos: 0 }); return true; } catch (e) { return false; }
   }
+  function post(to, id, obj) { // Nachrichten: QoS 1 + gespeichert, bis der Empfänger sie abholt
+    if (!client || !mqttOk) return false;
+    obj.f = me.uid; obj.n = me.name;
+    try { client.publish(T + 'm/' + to + '/' + id, JSON.stringify(obj), { qos: 1, retain: true }); return true; } catch (e) { return false; }
+  }
+  function clearTopic(topic) { try { client.publish(topic, '', { qos: 1, retain: true }); } catch (e) { } }
   function subPresence() {
     if (!client || !mqttOk) return;
     var ids = {}, u, g;
@@ -125,13 +144,15 @@
       c.on('connect', function () {
         if (c !== client) return;
         mqttOk = true; fails = 0;
-        c.subscribe(T + 'u/' + me.uid, { qos: 0 });
+        c.subscribe(T + 'u/' + me.uid, { qos: 0 }); c.subscribe(T + 'm/' + me.uid + '/+', { qos: 1 });
         subPresence(); beat(); resumeCall(); flushQueues(); renderBtn();
       });
       c.on('message', function (topic, buf) {
+        if (!buf || !buf.length) return;
         var o = jp(String(buf), null); if (!o) return;
         if (topic.indexOf(T + 'p/') === 0) { var u = topic.slice((T + 'p/').length); pres[u] = { o: o.o, g: String(o.g || '').slice(0, 24), t: o.t || 0 }; onPresence(u); return; }
-        if (topic === T + 'u/' + me.uid) handle(String(o.f || ''), o, 'mqtt');
+        if (topic === T + 'u/' + me.uid) handle(String(o.f || ''), o);
+        else if (topic.indexOf(T + 'm/' + me.uid + '/') === 0) { handle(String(o.f || ''), o, topic); }
       });
       var bad = function () { mqttOk = false; if (c !== client) return; if (++fails >= 3) { fails = 0; brokerIx++; try { c.end(true); } catch (e) { } client = null; setTimeout(connectMqtt, 1000); } renderBtn(); };
       c.on('close', bad); c.on('error', function () { });
@@ -152,62 +173,63 @@
     render();
     return true;
   }
-  function handle(from, o, via) {
-    if (!from || from === me.uid) return;
-    var fr = !!friends[from];
+  function handle(from, o, topic) {
+    if (!from || from === me.uid) { if (topic) clearTopic(topic); return; }
+    var fr = !!friends[from], k = o.k;
     if (o.n) knownNames[from] = String(o.n).slice(0, 24);
-    var k = o.k;
+    if (topic && (+o.ts || 0) && now() - o.ts > 30 * 864e5) { clearTopic(topic); return; }
     if (k === 'msg') {
-      var text = String(o.x || '').slice(0, 500); if (!text) return;
-      var key;
-      if (o.g) { if (!isMemberOf(o.g, from)) return; key = 'g:' + o.g; } else { if (!fr) return; key = from; }
-      addMsg(key, { i: String(o.i || rid()).slice(0, 24), f: from, n: nameOf(from), ts: Math.min(+o.ts || now(), now()), x: text }, true);
+      var text = String(o.x || '').slice(0, 500), id = String(o.i || '').slice(0, 24), key = null;
+      if (text && id) {
+        if (o.g) { if (isMemberOf(o.g, from)) key = 'g:' + o.g; } else if (fr) key = from;
+        if (key) addMsg(key, { i: id, f: from, n: nameOf(from), ts: Math.min(+o.ts || now(), now()), x: text }, true);
+      }
+      if (key && topic) { post(from, 'a' + id + '_' + me.uid.slice(0, 6), { k: 'ack', i: id }); }
+    } else if (k === 'ack') {
+      markDelivered(String(o.i || ''));
     } else if (k === 'ginv') {
-      if (!fr || !o.g || !Array.isArray(o.mem)) return;
-      var g = String(o.g).slice(0, 24);
-      if (!DB.g[g]) { DB.g[g] = { name: String(o.gn || 'Gruppe').slice(0, 24), mem: o.mem.slice(0, 12).map(function (m) { return { u: String(m.u), n: String(m.n || '').slice(0, 24) }; }) }; save(); subPresence(); toast('g:' + g, { n: 'Neue Gruppe', x: DB.g[g].name }); render(); }
+      if (fr && o.g && Array.isArray(o.mem)) {
+        var g = String(o.g).slice(0, 24);
+        if (!DB.g[g]) { DB.g[g] = { name: String(o.gn || 'Gruppe').slice(0, 24), mem: o.mem.slice(0, 12).map(function (m) { return { u: String(m.u), n: String(m.n || '').slice(0, 24) }; }) }; save(); subPresence(); toast('g:' + g, { n: 'Neue Gruppe', x: DB.g[g].name }); render(); }
+      }
     } else if (k === 'gleave') {
       if (DB.g[o.g] && isMemberOf(o.g, from)) { DB.g[o.g].mem = DB.g[o.g].mem.filter(function (m) { return m.u !== from; }); save(); render(); }
-    } else if (!fr) { return; }
-    else if (k === 'sig') onSig(from, o);
-    else if (k === 'call') onCall(from, o);
-    else if (k === 'callok') onCallOk(from);
-    else if (k === 'callno') { if (call && call.fid === from && call.state !== 'on') endCall(o.b ? 'Besetzt' : 'Abgelehnt', true); }
-    else if (k === 'bye') { if (call && call.fid === from) endCall('Aufgelegt', true); }
+    } else if (fr && call && call.fid === from) {
+      if (k === 'sig') onSig(from, o);
+      else if (k === 'callok') onCallOk(from);
+      else if (k === 'callno') { if (call.state !== 'on') endCall(o.b ? 'Besetzt' : 'Abgelehnt'); }
+      else if (k === 'bye') endCall('Aufgelegt');
+      else if (k === 'call') onCall(from, o);
+    } else if (fr && k === 'call') onCall(from, o);
+    if (topic) clearTopic(topic);
   }
-  function rawSend(to, o) {
-    var P = peers[to];
-    if (P && P.dc && P.dc.readyState === 'open') { try { o.f = me.uid; o.n = me.name; P.dc.send(JSON.stringify(o)); return true; } catch (e) { } }
-    return pub(to, o);
+  function markDelivered(id) {
+    for (var k in DB.c) { var m = DB.c[k].m; for (var i = m.length - 1; i >= 0; i--) if (m[i].i === id && m[i].q) { delete m[i].q; save(); render(); return; } }
   }
   var lastSend = 0;
   function sendText(k, text) {
     text = text.trim().slice(0, 500); if (!text || now() - lastSend < 250) return; lastSend = now();
-    var m = { i: rid(), f: me.uid, n: me.name, ts: now(), x: text };
-    var isG = k.indexOf('g:') === 0;
-    if (isG) {
-      var g = k.slice(2);
-      groupMembers(g).forEach(function (mm) { if (mm.u !== me.uid) rawSend(mm.u, { k: 'msg', g: g, i: m.i, ts: m.ts, x: text }); });
-    } else {
-      if (online(k)) { if (!rawSend(k, { k: 'msg', i: m.i, ts: m.ts, x: text })) m.q = 1; } else m.q = 1;
-      ensureP2P(k);
-    }
+    var m = { i: rid(), f: me.uid, n: me.name, ts: now(), x: text, q: 1 };
     addMsg(k, m, false);
+    deliver(k, m);
   }
-  function flushQueues() {
-    for (var u in friends) { var c = DB.c[u]; if (!c || !online(u)) continue; var ch = false; c.m.forEach(function (m) { if (m.q && m.f === me.uid) { if (rawSend(u, { k: 'msg', i: m.i, ts: m.ts, x: m.x })) { delete m.q; ch = true; } } }); if (ch) { save(); render(); } }
+  function deliver(k, m) {
+    if (k.indexOf('g:') === 0) {
+      var g = k.slice(2);
+      groupMembers(g).forEach(function (mm) { if (mm.u !== me.uid) post(mm.u, m.i, { k: 'msg', g: g, i: m.i, ts: m.ts, x: m.x }); });
+    } else post(k, m.i, { k: 'msg', i: m.i, ts: m.ts, x: m.x });
   }
-  function onPresence(u) { if (online(u)) { flushQueues(); } renderBtn(); if (open) render(); }
+  function flushQueues() {   // noch nicht bestätigte Nachrichten erneut einstellen
+    for (var k in DB.c) DB.c[k].m.forEach(function (m) { if (m.q && m.f === me.uid && now() - m.ts > 15000) deliver(k, m); });
+  }
+  function onPresence(u) { renderBtn(); if (open) render(); }
 
   /* ---------- WebRTC ---------- */
   function peer(fid) {
     if (peers[fid]) return peers[fid];
     var pc = new RTCPeerConnection({ iceServers: ICE });
-    var P = { pc: pc, fid: fid, polite: me.uid > fid, making: false, ignore: false, dc: null, q: [], audio: null };
+    var P = { pc: pc, fid: fid, polite: me.uid > fid, making: false, ignore: false, q: [], audio: null };
     peers[fid] = P;
-    P.dc = pc.createDataChannel('c', { negotiated: true, id: 1 });
-    P.dc.onopen = function () { flushQueues(); render(); };
-    P.dc.onmessage = function (e) { var o = jp(e.data, null); if (o) handle(fid, o, 'p2p'); };
     pc.onicecandidate = function (e) { if (e.candidate) pub(fid, { k: 'sig', c: e.candidate }); };
     pc.onnegotiationneeded = function () {
       P.making = true;
@@ -226,8 +248,7 @@
     };
     return P;
   }
-  function dropPeer(fid) { var P = peers[fid]; if (!P) return; delete peers[fid]; try { P.dc && P.dc.close(); P.pc.close(); } catch (e) { } if (P.audio) { try { P.audio.srcObject = null; } catch (e) { } } }
-  function ensureP2P(fid) { if (!window.RTCPeerConnection || !online(fid) || !friends[fid]) return; if (!peers[fid]) peer(fid); }
+  function dropPeer(fid) { var P = peers[fid]; if (!P) return; delete peers[fid]; try { P.pc.close(); } catch (e) { } if (P.audio) { try { P.audio.srcObject = null; } catch (e) { } } }
   function onSig(fid, o) {
     if (!window.RTCPeerConnection) return;
     var P = peer(fid), pc = P.pc;
@@ -271,9 +292,9 @@
     if (!online(fid)) { flash('Der Freund ist nicht online.'); return; }
     if (!window.RTCPeerConnection) { flash('Dein Browser unterstützt keine Anrufe.'); return; }
     call = { fid: fid, state: 'out', t0: 0, muted: false };
-    pub(fid, { k: 'call' }); ensureP2P(fid);
+    pub(fid, { k: 'call' });
     clearTimeout(ringT); ringT = setTimeout(function () { if (call && call.state === 'out') { pub(fid, { k: 'bye' }); endCall('Keine Antwort', true); } }, 40000);
-    view = { v: 'list', tab: 'call', k: null }; render(); renderBtn();
+    render(); renderBtn();
   }
   function onCall(from, o) {
     if (call) {
@@ -321,11 +342,11 @@
     var s = jp(LS.getItem('nxs_call') || 'null', null);
     if (!s || !friends[s.fid] || now() - s.t > 8000) return;
     call = { fid: s.fid, state: 'out', t0: s.t0 || 0, muted: false, resume: 1 };
-    pub(s.fid, { k: 'call', r: 1 }); ensureP2P(s.fid);
+    pub(s.fid, { k: 'call', r: 1 });
     clearTimeout(ringT); ringT = setTimeout(function () { if (call && call.state === 'out') endCall('Anruf beendet', false); }, 15000);
     render(); renderBtn();
   }
-  function callBeat() { if (call && call.state === 'on') { try { LS.setItem('nxs_call', JSON.stringify({ fid: call.fid, t: now(), t0: call.t0 })); } catch (e) { } } render(true); }
+  function callBeat() { if (call && call.state === 'on') { try { LS.setItem('nxs_call', JSON.stringify({ fid: call.fid, t: now(), t0: call.t0 })); } catch (e) { } } if (call) tickCall(); }
 
   /* ---------- Oberfläche (Shadow DOM) ---------- */
   var host, root, btn, badge, panel, toastEl, bar, posS = jp(LS.getItem('nxs_chat_pos') || 'null', null) || { s: 'r', y: 0.55 };
@@ -345,7 +366,7 @@
     '.msgs{padding:10px;display:flex;flex-direction:column;gap:6px}.m{max-width:82%;padding:6px 10px;border-radius:12px;background:var(--soft);word-wrap:break-word;overflow-wrap:anywhere;white-space:pre-wrap;line-height:1.35}.m.me{align-self:flex-end;background:var(--fg);color:var(--bg)}.m.me small{color:var(--bg)}.m small{display:block;font-size:10px;color:var(--mute);margin-bottom:1px}.m.q{opacity:.6}' +
     '.in{display:flex;gap:6px;padding:8px;border-top:1px solid var(--soft)}.in input{flex:1;min-width:0;background:var(--soft);border:1px solid var(--soft);border-radius:18px;color:var(--fg);padding:8px 12px;font-size:16px;outline:0}.in input:focus{border-color:var(--c1)}.in input{border-radius:8px}' +
     '.go{background:var(--fg);color:var(--bg);font-weight:600;justify-content:center;border-radius:6px}.go:hover{background:var(--fg);opacity:.85}.red{background:#b4513a;color:#fff}.red:hover{background:#c4604a}' +
-    '.empty{padding:22px 16px;text-align:center;color:var(--mute);line-height:1.5}.empty a{color:var(--c1)}' +
+    '.cb{display:flex;align-items:center;gap:6px;padding:8px 12px;background:var(--soft)}.cb.ring{box-shadow:inset 3px 0 var(--c2)}.cb.live{box-shadow:inset 3px 0 var(--on)}.cb .mid b{font-size:15px}.tools{display:flex;gap:6px;padding:8px 10px;border-bottom:1px solid var(--soft)}.tools button{border:1px solid var(--soft)}.tk{font-size:10px;color:var(--mute);margin-left:6px}.m.me .tk{color:var(--bg);opacity:.7}.note{font-size:12px;color:var(--mute);line-height:1.4}.empty{padding:22px 16px;text-align:center;color:var(--mute);line-height:1.5}.empty a{color:var(--c1)}' +
     '.call{padding:16px;text-align:center}.call h3{margin:8px 0 2px;font-size:17px}.call p{margin:0 0 14px;color:var(--mute)}.acts{display:flex;gap:10px;justify-content:center}.acts button{padding:10px 14px;border-radius:22px}' +
     '.fld{padding:10px 12px;display:flex;flex-direction:column;gap:8px}.fld input[type=text]{background:var(--soft);border:1px solid var(--soft);border-radius:8px;color:var(--fg);padding:8px 10px;font-size:16px}.chk{display:flex;gap:8px;align-items:center;padding:4px 0}' +
     '#t{position:fixed;max-width:240px;background:var(--bg);color:var(--fg);border:1px solid var(--soft);border-radius:10px;padding:7px 10px;font-size:13px;box-shadow:0 4px 16px rgba(0,0,0,.45);display:none;cursor:pointer;z-index:3}#t b{display:block;font-size:12px;color:var(--mute)}#t span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
@@ -412,81 +433,93 @@
     if (open) return;
     var title = k.indexOf('g:') === 0 ? (DB.g[k.slice(2)] ? DB.g[k.slice(2)].name : 'Gruppe') + ' · ' + (m.n || '') : (m.n || nameOf(k));
     toastEl.textContent = ''; toastEl.append(h('b', { text: title }), h('span', { text: String(m.x || '') }));
-    toastEl.style.display = 'block'; toastEl.onclick = function () { view = { v: 'conv', tab: 'chats', k: k }; toggle(true); };
+    toastEl.style.display = 'block'; toastEl.onclick = function () { view = { v: 'conv', k: k }; toggle(true); };
     clearTimeout(toastT); toastT = setTimeout(function () { toastEl.style.display = 'none'; }, 5000);
     renderBtn();
   }
   function flash(text) { toastEl.textContent = ''; toastEl.append(h('span', { text: text })); toastEl.style.display = 'block'; toastEl.onclick = function () { toastEl.style.display = 'none'; }; clearTimeout(toastT); toastT = setTimeout(function () { toastEl.style.display = 'none'; }, 4000); }
   function fmt(ms) { var s = Math.floor(ms / 1000), m = Math.floor(s / 60); s %= 60; return m + ':' + (s < 10 ? '0' : '') + s; }
+  function reqCount() { return reqs.length; }
+  function callInfo() {
+    var nm = nameOf(call.fid);
+    var st = call.state === 'in' ? nm + ' ruft an' : call.state === 'out' ? 'Rufe ' + nm + ' …' : nm + (call.lost ? ' · Verbindung …' : ' · ' + fmt(call.t0 ? now() - call.t0 : 0));
+    var acts = [];
+    if (call.state === 'in') acts.push(h('button', { class: 'go', onclick: acceptCall }, icon('phone'), 'Annehmen'), h('button', { class: 'red', onclick: declineCall, title: 'Ablehnen' }, icon('hang')));
+    else { if (call.state === 'on') acts.push(h('button', { onclick: toggleMute, title: 'Stumm' }, icon(call.muted ? 'micoff' : 'mic'))); acts.push(h('button', { class: 'red', onclick: hangup, title: 'Auflegen' }, icon('hang'))); }
+    return { st: st, acts: acts };
+  }
+  function callBanner() {
+    var c = callInfo(), el = h('div', { class: 'cb ' + (call.state === 'in' ? 'ring' : 'live') }, h('div', { class: 'mid' }, h('b', { text: c.st })));
+    if (call.needTap) el.append(h('button', { onclick: function () { var P = peers[call.fid]; if (P && P.audio) P.audio.play().then(function () { call.needTap = false; render(); }).catch(function () { }); }, text: 'Ton an' }));
+    c.acts.forEach(function (a) { el.append(a); });
+    return el;
+  }
   function renderBtn() {
-    var n = totalUnread();
+    var n = totalUnread() + reqCount();
     badge.textContent = n > 9 ? '9+' : n; badge.style.display = n ? 'block' : 'none';
     btn.classList.toggle('u', n > 0); btn.classList.toggle('c', !!(call && call.state === 'on'));
-    // Anrufleiste
     bar.textContent = '';
-    if (call) {
+    if (call && !open) {
+      var c = callInfo();
       bar.style.display = 'flex'; bar.className = call.state === 'in' ? 'in2' : '';
-      var nm = nameOf(call.fid);
-      if (call.state === 'in') bar.append(h('span', { text: nm + ' ruft an' }), h('button', { class: 'go', text: 'Annehmen', onclick: acceptCall }), h('button', { class: 'red', onclick: declineCall }, icon('hang')));
-      else if (call.state === 'out') bar.append(h('span', { text: 'Rufe ' + nm + ' …' }), h('button', { class: 'red', onclick: hangup }, icon('hang')));
-      else bar.append(h('span', { text: nm + (call.lost ? ' · Verbindung …' : ' · ' + fmt(call.t0 ? now() - call.t0 : 0)) }), h('button', { onclick: toggleMute, title: 'Stumm' }, icon(call.muted ? 'micoff' : 'mic')), h('button', { class: 'red', onclick: hangup, title: 'Auflegen' }, icon('hang')));
+      bar.append(h('span', { text: c.st })); c.acts.forEach(function (a) { bar.append(a); });
     } else bar.style.display = 'none';
+  }
+  function tickCall() {
+    renderBtn();
+    if (!open || !call) return;
+    var old = panel.querySelector('.cb'); if (old) old.replaceWith(callBanner());
   }
   function av(u, isG) { var a = h('div', { class: 'av', text: (isG ? '#' : (nameOf(u)[0] || '?')).toUpperCase() }); if (!isG && online(u)) a.appendChild(h('i')); return a; }
   function header(title, sub, left, right) { return h('div', { class: 'hd' }, left || null, h('b', {}, title, sub ? h('small', { text: sub }) : null), right || null, h('button', { onclick: function () { toggle(false); }, 'aria-label': 'Schließen' }, icon('x'))); }
   function lastText(k) { var c = DB.c[k]; if (!c || !c.m.length) return ''; var l = c.m[c.m.length - 1]; return (l.f === me.uid ? 'Du: ' : '') + l.x; }
-  function render(tickOnly) {
-    if (tickOnly) { renderBtn(); if (!open || !call || view.tab !== 'call' || view.v !== 'list') return; }
+  function toList() { view = { v: 'list', k: null }; render(); }
+  function render() {
     if (!panel) return;
     renderBtn();
     if (!open) return;
-    var keep = panel.querySelector('input'), val = keep ? keep.value : '', hadFocus = keep && root.activeElement === keep, bd = panel.querySelector('.bd'), top = bd ? bd.scrollTop : 0, stick = bd ? (bd.scrollHeight - bd.scrollTop - bd.clientHeight < 40) : true;
+    var keep = panel.querySelector('input'), val = keep ? keep.value : '', hadFocus = keep && root.activeElement === keep, bd = panel.querySelector('.bd'), top = bd ? bd.scrollTop : 0;
     panel.textContent = '';
     if (!me) { panel.append(header('NxS Chat'), h('div', { class: 'empty' }, 'Melde dich im HUB an, um mit deinen Freunden zu chatten und sie anzurufen.', h('br'), h('br'), h('a', { href: HUB, target: '_blank', rel: 'noopener', text: 'Zum HUB' }))); return; }
     if (view.v === 'conv') return renderConv(val, hadFocus);
     if (view.v === 'newg') return renderNewG();
-    var tabs = h('div', { class: 'tabs' },
-      h('button', { class: view.tab === 'chats' ? 'a' : '', onclick: function () { view.tab = 'chats'; render(); } }, icon('chat'), 'Chats'),
-      h('button', { class: view.tab === 'call' ? 'a' : '', onclick: function () { view.tab = 'call'; render(); } }, icon('phone'), 'Anruf'));
-    panel.append(header('NxS Chat', mqttOk ? 'verbunden' : 'verbinde …', null, view.tab === 'chats' ? h('button', { onclick: function () { view = { v: 'newg', tab: 'chats', sel: {} }; render(); }, title: 'Neue Gruppe' }, icon('plus'), 'Gruppe') : null), tabs);
+    if (view.v === 'add') return renderAdd(val, hadFocus);
+    panel.append(header('NxS Chat', mqttOk ? 'verbunden' : 'verbinde …'));
+    if (call) panel.append(callBanner());
+    panel.append(h('div', { class: 'tools' },
+      h('button', { onclick: function () { view = { v: 'add', msg: '' }; render(); } }, icon('plus'), 'Freund'),
+      h('button', { onclick: function () { view = { v: 'newg', sel: {} }; render(); } }, icon('plus'), 'Gruppe')));
     var b = h('div', { class: 'bd' }); panel.appendChild(b);
-    if (view.tab === 'call') return renderCall(b);
     var ids = Object.keys(friends), gs = Object.keys(DB.g);
-    if (!ids.length && !gs.length) { b.append(h('div', { class: 'empty' }, 'Du hast noch keine Freunde. Füge im HUB unter deinem Profil Freunde über den Freundescode hinzu.', h('br'), h('br'), h('a', { href: HUB, target: '_blank', rel: 'noopener', text: 'Zum HUB' }))); return; }
+    if (reqs.length) {
+      b.append(h('div', { class: 'sec', text: 'Anfragen' }));
+      reqs.forEach(function (r) { b.append(h('div', { class: 'row', style: 'cursor:default' }, h('div', { class: 'mid' }, h('b', { text: r.name }), h('small', { text: 'möchte dein Freund sein' })), h('button', { class: 'go', text: 'Annehmen', onclick: function () { acceptReq(r); } }), h('button', { onclick: function () { declineReq(r); }, 'aria-label': 'Ablehnen' }, icon('x')))); });
+    }
+    if (!ids.length && !gs.length && !reqs.length) { b.append(h('div', { class: 'empty', text: 'Noch keine Freunde. Tippe oben auf „Freund“ und gib den Namen deines Freundes ein.' })); return; }
     if (gs.length) {
       b.append(h('div', { class: 'sec', text: 'Gruppen' }));
-      gs.forEach(function (g) { var k = 'g:' + g, u = unread(k); b.append(h('div', { class: 'row', onclick: function () { view = { v: 'conv', tab: 'chats', k: k }; markRead(k); render(); } }, av(g, true), h('div', { class: 'mid' }, h('b', { text: DB.g[g].name }), h('small', { text: lastText(k) || (DB.g[g].mem.length + ' Mitglieder') })), u ? h('span', { class: 'ub', text: u }) : null)); });
+      gs.forEach(function (g) { var k = 'g:' + g, u = unread(k); b.append(h('div', { class: 'row', onclick: function () { view = { v: 'conv', k: k }; markRead(k); render(); } }, av(g, true), h('div', { class: 'mid' }, h('b', { text: DB.g[g].name }), h('small', { text: lastText(k) || (DB.g[g].mem.length + ' Mitglieder') })), u ? h('span', { class: 'ub', text: u }) : null)); });
     }
-    b.append(h('div', { class: 'sec', text: 'Freunde' }));
+    if (ids.length) b.append(h('div', { class: 'sec', text: 'Freunde' }));
     ids.sort(function (a, c) { return (unread(c) - unread(a)) || ((online(c) ? 1 : 0) - (online(a) ? 1 : 0)) || nameOf(a).localeCompare(nameOf(c)); });
-    ids.forEach(function (u) { var un = unread(u); b.append(h('div', { class: 'row', onclick: function () { view = { v: 'conv', tab: 'chats', k: u }; markRead(u); ensureP2P(u); render(); } }, av(u), h('div', { class: 'mid' }, h('b', { text: nameOf(u) }), h('small', { text: lastText(u) || (online(u) ? 'online' + (pres[u].g ? ' in ' + pres[u].g : '') : 'offline') })), un ? h('span', { class: 'ub', text: un }) : null)); });
+    ids.forEach(function (u) {
+      var un = unread(u), on = online(u);
+      b.append(h('div', { class: 'row', onclick: function () { view = { v: 'conv', k: u }; markRead(u); render(); } }, av(u), h('div', { class: 'mid' }, h('b', { text: nameOf(u) }), h('small', { text: lastText(u) || (on ? 'online' + (pres[u].g ? ' in ' + pres[u].g : '') : 'offline') })), un ? h('span', { class: 'ub', text: un }) : null,
+        h('button', { title: 'Anrufen', style: on && !call ? '' : 'opacity:.35', onclick: function (e) { e.stopPropagation(); startCall(u); } }, icon('phone'))));
+    });
     if (top) b.scrollTop = top;
-  }
-  function renderCall(b) {
-    if (call) {
-      var nm = nameOf(call.fid), s = call.state === 'in' ? 'ruft an' : call.state === 'out' ? 'Es klingelt …' : (call.lost ? 'Verbindung wird wiederhergestellt …' : fmt(call.t0 ? now() - call.t0 : 0));
-      var acts = h('div', { class: 'acts' });
-      if (call.state === 'in') acts.append(h('button', { class: 'go', onclick: acceptCall }, icon('phone'), 'Annehmen'), h('button', { class: 'red', onclick: declineCall }, icon('hang'), 'Ablehnen'));
-      else { if (call.state === 'on') acts.append(h('button', { onclick: toggleMute }, icon(call.muted ? 'micoff' : 'mic'), call.muted ? 'Stumm' : 'Mikro an')); acts.append(h('button', { class: 'red', onclick: hangup }, icon('hang'), 'Auflegen')); }
-      var box = h('div', { class: 'call' }, h('div', { class: 'av', style: 'margin:0 auto;width:56px;height:56px;font-size:22px', text: (nm[0] || '?').toUpperCase() }), h('h3', { text: nm }), h('p', { text: s }), acts);
-      if (call.needTap) box.append(h('p', {}, h('button', { class: 'go', onclick: function () { var P = peers[call.fid]; if (P && P.audio) P.audio.play().then(function () { call.needTap = false; render(); }).catch(function () { }); }, text: 'Ton einschalten' })));
-      b.append(box); return;
-    }
-    var ids = Object.keys(friends).sort(function (a, c) { return (online(c) ? 1 : 0) - (online(a) ? 1 : 0) || nameOf(a).localeCompare(nameOf(c)); });
-    if (!ids.length) { b.append(h('div', { class: 'empty', text: 'Noch keine Freunde zum Anrufen.' })); return; }
-    b.append(h('div', { class: 'sec', text: 'Freund anrufen' }));
-    ids.forEach(function (u) { var on = online(u); b.append(h('div', { class: 'row', style: on ? '' : 'opacity:.5;cursor:default', onclick: function () { if (on) startCall(u); } }, av(u), h('div', { class: 'mid' }, h('b', { text: nameOf(u) }), h('small', { text: on ? 'online' + (pres[u].g ? ' in ' + pres[u].g : '') : 'offline' })), on ? h('button', { class: 'go', title: 'Anrufen' }, icon('phone')) : null)); });
   }
   function renderConv(val, hadFocus) {
     var k = view.k, isG = k.indexOf('g:') === 0, g = isG ? k.slice(2) : null;
     var title = isG ? (DB.g[g] ? DB.g[g].name : 'Gruppe') : nameOf(k);
-    var sub = isG ? (DB.g[g] ? DB.g[g].mem.map(function (m) { return m.n; }).join(', ') : '') : (online(k) ? 'online' + (pres[k].g ? ' in ' + pres[k].g : '') + (peers[k] && peers[k].dc && peers[k].dc.readyState === 'open' ? ' · direkt' : '') : 'offline');
-    var right = isG ? h('button', { onclick: function () { leaveG(g); }, title: 'Gruppe verlassen' }, 'Verlassen') : h('button', { onclick: function () { startCall(k); }, title: 'Anrufen' }, icon('phone'));
-    panel.append(header(title, sub, h('button', { onclick: function () { view = { v: 'list', tab: 'chats' }; render(); }, 'aria-label': 'Zurück' }, icon('back')), right));
+    var sub = isG ? (DB.g[g] ? DB.g[g].mem.map(function (m) { return m.n; }).join(', ') : '') : (online(k) ? 'online' + (pres[k].g ? ' in ' + pres[k].g : '') : 'offline');
+    var right = isG ? h('button', { onclick: function () { leaveG(g); }, title: 'Gruppe verlassen' }, 'Verlassen') : h('button', { onclick: function () { startCall(k); }, title: 'Anrufen', style: online(k) && !call ? '' : 'opacity:.35' }, icon('phone'));
+    panel.append(header(title, sub, h('button', { onclick: toList, 'aria-label': 'Zurück' }, icon('back')), right));
+    if (call) panel.append(callBanner());
     var b = h('div', { class: 'bd' }), list = h('div', { class: 'msgs' });
     var c = conv(k);
     if (!c.m.length) list.append(h('div', { class: 'empty', text: 'Noch keine Nachrichten.' }));
-    c.m.forEach(function (m) { var mine = m.f === me.uid; list.append(h('div', { class: 'm' + (mine ? ' me' : '') + (m.q ? ' q' : '') }, (isG && !mine) ? h('small', { text: m.n || 'Spieler' }) : null, m.x + (m.q ? '  (wird gesendet, sobald online)' : ''))); });
+    c.m.forEach(function (m) { var mine = m.f === me.uid; list.append(h('div', { class: 'm' + (mine ? ' me' : '') }, (isG && !mine) ? h('small', { text: m.n || 'Spieler' }) : null, m.x, mine ? h('span', { class: 'tk', text: m.q ? '…' : '✓' }) : null)); });
     b.append(list); panel.append(b);
     var inp = h('input', { type: 'text', maxlength: '500', placeholder: 'Nachricht …', autocomplete: 'off' }); inp.value = val || '';
     var send = function () { var t = inp.value; if (t.trim()) { inp.value = ''; sendText(k, t); } };
@@ -495,8 +528,19 @@
     b.scrollTop = b.scrollHeight;
     if (hadFocus) inp.focus();
   }
+  function renderAdd(val, hadFocus) {
+    panel.append(header('Freund hinzufügen', null, h('button', { onclick: toList, 'aria-label': 'Zurück' }, icon('back'))));
+    var f = h('div', { class: 'fld' }), inp = h('input', { type: 'text', maxlength: '24', placeholder: 'Name des Freundes', autocomplete: 'off', autocapitalize: 'none' }); inp.value = val || '';
+    var go = function () { var n = inp.value.trim(); if (n) addFriend(n); };
+    inp.onkeydown = function (e) { if (e.key === 'Enter') { e.preventDefault(); go(); } };
+    f.append(inp, h('button', { class: 'go', text: 'Anfrage senden', onclick: go }));
+    if (view.msg) f.append(h('div', { class: 'note', text: view.msg }));
+    f.append(h('div', { class: 'note', text: 'Dein Freund muss mindestens einmal im HUB oder in einem NxS-Spiel angemeldet gewesen sein.' }));
+    panel.append(h('div', { class: 'bd' }, f));
+    if (hadFocus || !val) inp.focus();
+  }
   function renderNewG() {
-    panel.append(header('Neue Gruppe', null, h('button', { onclick: function () { view = { v: 'list', tab: 'chats' }; render(); } }, icon('back'))));
+    panel.append(header('Neue Gruppe', null, h('button', { onclick: toList, 'aria-label': 'Zurück' }, icon('back'))));
     var b = h('div', { class: 'bd' }), f = h('div', { class: 'fld' });
     var nameI = h('input', { type: 'text', maxlength: '24', placeholder: 'Gruppenname' });
     f.append(nameI);
@@ -513,35 +557,71 @@
   function createG(name, sel) {
     var g = rid(), mem = [{ u: me.uid, n: me.name }].concat(sel.map(function (u) { return { u: u, n: nameOf(u) }; }));
     DB.g[g] = { name: name.slice(0, 24), mem: mem }; save(); subPresence();
-    sel.forEach(function (u) { pub(u, { k: 'ginv', g: g, gn: DB.g[g].name, mem: mem }); });
-    view = { v: 'conv', tab: 'chats', k: 'g:' + g }; render();
+    sel.forEach(function (u) { post(u, 'g' + g, { k: 'ginv', g: g, gn: DB.g[g].name, mem: mem }); });
+    view = { v: 'conv', k: 'g:' + g }; render();
   }
   function leaveG(g) {
     if (!DB.g[g]) return;
-    DB.g[g].mem.forEach(function (m) { if (m.u !== me.uid) pub(m.u, { k: 'gleave', g: g }); });
-    delete DB.g[g]; delete DB.c['g:' + g]; save(); view = { v: 'list', tab: 'chats' }; render(); renderBtn();
+    DB.g[g].mem.forEach(function (m) { if (m.u !== me.uid) post(m.u, 'l' + g + me.uid.slice(0, 4), { k: 'gleave', g: g }); });
+    delete DB.g[g]; delete DB.c['g:' + g]; save(); toList(); renderBtn();
   }
+
+  /* ---------- Freunde (Firebase) ---------- */
+  function cap(n) { return n.charAt(0).toUpperCase() + n.slice(1).toLowerCase(); }
+  function addFriend(name) {
+    var say = function (t) { view = { v: 'add', msg: t }; render(); };
+    var vars = [name, name.toLowerCase(), name.toUpperCase(), cap(name)].filter(function (x, i, a) { return a.indexOf(x) === i; });
+    say('Suche …');
+    runQ('hubUsers', 'name', vars).then(function (docs) {
+      docs = docs.filter(function (d) { return d.name.split('/').pop() !== me.uid; });
+      if (!docs.length) return say('Kein Spieler mit diesem Namen gefunden.');
+      var ex = docs.filter(function (d) { return fv(d, 'name') === name; }), pick = ex.length === 1 ? ex[0] : docs.length === 1 ? docs[0] : null;
+      if (!pick) return say('Mehrere Spieler heißen so. Schreibe den Namen genau mit Groß- und Kleinschreibung.');
+      var o = pick.name.split('/').pop(), on = fv(pick, 'name') || 'Spieler';
+      if (friends[o]) return say('Ihr seid schon befreundet.');
+      var back = reqs.filter(function (r) { return r.from === o; })[0];
+      if (back) return acceptReq(back).then(function () { say(on + ' ist jetzt dein Freund.'); });
+      return fsr('friendRequests/' + me.uid + '_' + o + '?currentDocument.exists=false', { m: 'PATCH', b: { fields: { from: sv(me.uid), fromName: sv(me.name), to: sv(o), created: { timestampValue: new Date().toISOString() } } } })
+        .then(function (r) { say(r.status === 409 ? 'Die Anfrage ist schon gesendet.' : r.ok ? 'Anfrage an ' + on + ' gesendet.' : 'Das hat nicht geklappt.'); });
+    });
+  }
+  function acceptReq(r) {
+    var ts = { timestampValue: new Date().toISOString() };
+    return fsr(':commit', { m: 'POST', b: { writes: [
+      { update: { name: DOC + 'hubUsers/' + me.uid + '/friends/' + r.from, fields: { name: sv(r.name), since: ts } } },
+      { update: { name: DOC + 'hubUsers/' + r.from + '/friends/' + me.uid, fields: { name: sv(me.name), since: ts } } },
+      { delete: DOC + 'friendRequests/' + r.id }] } }).then(function (x) { if (x.ok) { frT = 0; refreshFriends(); } });
+  }
+  function declineReq(r) { fsr('friendRequests/' + r.id, { m: 'DELETE' }).then(function () { reqs = reqs.filter(function (x) { return x !== r; }); render(); }); }
 
   /* ---------- Freunde laden / Start ---------- */
   var frT = 0;
   function refreshFriends() {
     if (!me || now() - frT < 20000) return; frT = now();
-    fsGet('hubUsers/' + me.uid + '/friends?pageSize=300').then(function (j) {
+    fsr('hubUsers/' + me.uid + '/friends?pageSize=300').then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
       if (!j) return;
-      var f = {}; (j.documents || []).forEach(function (d) { var id = d.name.split('/').pop(), nm = d.fields && d.fields.name && d.fields.name.stringValue; f[id] = { name: String(nm || 'Spieler').slice(0, 24) }; });
+      var f = {}; (j.documents || []).forEach(function (d) { f[d.name.split('/').pop()] = { name: (fv(d, 'name') || 'Spieler').slice(0, 24) }; });
       friends = f; subPresence(); render(); renderBtn();
     });
+    runQ('friendRequests', 'to', [me.uid]).then(function (docs) {
+      reqs = docs.map(function (d) { return { id: d.name.split('/').pop(), from: fv(d, 'from'), name: (fv(d, 'fromName') || 'Spieler').slice(0, 24) }; }).filter(function (r) { return r.from && !friends[r.from]; });
+      render(); renderBtn();
+    });
+  }
+  function ensureName() {   // damit Freunde dich über den Namen finden
+    try { if (sessionStorage.getItem('nxs_nm') === me.name) return; } catch (e) { }
+    fsr('hubUsers/' + me.uid + '?updateMask.fieldPaths=name', { m: 'PATCH', b: { fields: { name: sv(me.name) } } }).then(function (r) { if (r.ok) try { sessionStorage.setItem('nxs_nm', me.name); } catch (e) { } });
   }
   function init() {
     var a = ld(); me = a && a.uid ? { uid: a.uid, name: String(a.name || 'Spieler').slice(0, 16) } : null;
     load();
     if (!host) mount();
-    if (me) { refreshFriends(); connectMqtt(); }
+    if (me) { ensureName(); refreshFriends(); connectMqtt(); }
     renderBtn(); render();
   }
   function start() {
     init();
-    timers.push(setInterval(beat, 25000), setInterval(function () { refreshFriends(); }, 90000), setInterval(callBeat, 2000));
+    timers.push(setInterval(beat, 25000), setInterval(function () { refreshFriends(); }, 90000), setInterval(callBeat, 1000), setInterval(flushQueues, 30000));
     addEventListener('storage', function (e) {
       if (e.key === 'nxs_chat') { load(); render(); renderBtn(); }
       if (e.key === 'nxs_auth') { var a = ld(), u = a && a.uid; if ((me && me.uid) !== u) { try { client && client.end(true); } catch (x) { } client = null; mqttOk = false; friends = {}; pres = {}; frT = 0; init(); } }
