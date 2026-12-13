@@ -15,6 +15,7 @@
   var T = 'nxs-hub/v1/';
   var LS; try { LS = localStorage; LS.getItem('x'); } catch (e) { LS = { getItem: function () { return null; }, setItem: function () { }, removeItem: function () { } }; }
 
+  var SS; try { SS = sessionStorage; SS.getItem('x'); } catch (e) { SS = { getItem: function () { return null; }, setItem: function () { }, removeItem: function () { } }; }
   var GAME = (function () {
     var p = location.pathname.split('/').filter(Boolean)[0] || '';
     return /^hub$/i.test(p) || !p ? 'HUB' : decodeURIComponent(p).slice(0, 24);
@@ -149,7 +150,10 @@
   }
   function beat() {
     if (!client || !mqttOk) return;
-    try { client.publish(T + 'p/' + me.uid, JSON.stringify({ o: 1, g: GAME, t: now() }), { qos: 0, retain: true }); } catch (e) { }
+    var vis = document.visibilityState === 'visible', g = GAME;
+    if (vis) { try { LS.setItem('nxs_vis', JSON.stringify({ g: GAME, t: now() })); } catch (e) { } }
+    else { var v = jp(LS.getItem('nxs_vis') || 'null', null); if (v && now() - v.t < 40000) return; g = ''; }   // ein sichtbarer Tab meldet das Spiel
+    try { client.publish(T + 'p/' + me.uid, JSON.stringify({ o: 1, g: g, t: now() }), { qos: 0, retain: true }); } catch (e) { }
   }
   function connectMqtt() {
     loadMqtt().then(function () {
@@ -329,7 +333,7 @@
       }
       pub(from, { k: 'callno', b: 1 }); return;
     }
-    if (o.r) { var s = jp(LS.getItem('nxs_call') || 'null', null); if (s && s.fid === from && now() - s.t < 30000) { call = { fid: from, state: 'on', t0: s.t0 || now(), muted: false }; acceptNow(from); return; } }
+    if (o.r) { var s = jp(SS.getItem('nxs_call') || 'null', null); if (s && s.fid === from && now() - s.t < 30000) { call = { fid: from, state: 'on', t0: s.t0 || now(), muted: false }; acceptNow(from); return; } return; }
     if (document.visibilityState !== 'visible') return;
     call = { fid: from, state: 'in', t0: 0, muted: false };
     ringStart(); clearTimeout(ringT); ringT = setTimeout(function () { if (call && call.state === 'in') endCall('Verpasst', false); }, 40000);
@@ -356,7 +360,7 @@
     ringStop(); clearTimeout(ringT);
     if (call.stream) call.stream.getTracks().forEach(function (t) { t.stop(); });
     if (P) { try { P.pc.getSenders().forEach(function (s) { if (s.track) P.pc.removeTrack(s); }); } catch (e) { } if (P.audio) P.audio.srcObject = null; }
-    LS.removeItem('nxs_call');
+    SS.removeItem('nxs_call');
     call = null;
     if (msg) flash(msg + (msg === 'Aufgelegt' ? '' : ''));
     render(); renderBtn();
@@ -364,14 +368,14 @@
   function toggleMute() { if (!call || !call.stream) return; call.muted = !call.muted; call.stream.getAudioTracks().forEach(function (t) { t.enabled = !call.muted; }); render(); }
   function resumeCall() {
     if (call) return;
-    var s = jp(LS.getItem('nxs_call') || 'null', null);
+    var s = jp(SS.getItem('nxs_call') || 'null', null);
     if (!s || !friends[s.fid] || now() - s.t > 8000) return;
     call = { fid: s.fid, state: 'out', t0: s.t0 || 0, muted: false, resume: 1 };
     pub(s.fid, { k: 'call', r: 1 });
     clearTimeout(ringT); ringT = setTimeout(function () { if (call && call.state === 'out') endCall('Anruf beendet', false); }, 15000);
     render(); renderBtn();
   }
-  function callBeat() { if (call && call.state === 'on') { try { LS.setItem('nxs_call', JSON.stringify({ fid: call.fid, t: now(), t0: call.t0 })); } catch (e) { } } if (call) tickCall(); }
+  function callBeat() { if (call && call.state === 'on') { try { SS.setItem('nxs_call', JSON.stringify({ fid: call.fid, t: now(), t0: call.t0 })); } catch (e) { } } if (call) tickCall(); }
 
   /* ---------- Oberfläche (Shadow DOM) ---------- */
   var host, root, btn, badge, panel, toastEl, bar, posS = jp(LS.getItem('nxs_chat_pos') || 'null', null) || { s: 'r', y: 0.55 };
@@ -652,7 +656,7 @@
       if (e.key === 'nxs_auth') { var a = ld(), u = a && a.uid; if ((me && me.uid) !== u) { try { client && client.end(true); } catch (x) { } client = null; mqttOk = false; friends = {}; pres = {}; frT = 0; init(); } }
     });
     document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') { beat(); if (open && view.v === 'conv') { markRead(view.k); renderBtn(); } } });
-    addEventListener('pagehide', function () { if (call && call.state === 'on') { try { LS.setItem('nxs_call', JSON.stringify({ fid: call.fid, t: now(), t0: call.t0 })); } catch (e) { } } });
+    addEventListener('pagehide', function () { if (document.visibilityState === 'visible' && client && mqttOk) { try { client.publish(T + 'p/' + me.uid, JSON.stringify({ o: 0, g: '', t: now() }), { qos: 0, retain: true }); } catch (e) { } } if (call && call.state === 'on') { try { SS.setItem('nxs_call', JSON.stringify({ fid: call.fid, t: now(), t0: call.t0 })); } catch (e) { } } });
   }
   window.NXChat = { open: function () { toggle(true); }, close: function () { toggle(false); }, version: 1 };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
