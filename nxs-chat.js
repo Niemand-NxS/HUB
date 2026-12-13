@@ -10,7 +10,8 @@
   var HUB = 'https://niemand-nxs.github.io/HUB/';
   var BROKERS = ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt', 'wss://test.mosquitto.org:8081'];
   var MQTT_JS = 'https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js';
-  var ICE = [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun1.l.google.com:19302' }];
+  var ICE = [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun1.l.google.com:19302' },
+    { urls: ['turn:openrelay.metered.ca:80', 'turn:openrelay.metered.ca:443', 'turns:openrelay.metered.ca:443?transport=tcp'], username: 'openrelayproject', credential: 'openrelayproject' }];
   var T = 'nxs-hub/v1/';
   var LS; try { LS = localStorage; LS.getItem('x'); } catch (e) { LS = { getItem: function () { return null; }, setItem: function () { }, removeItem: function () { } }; }
 
@@ -81,7 +82,22 @@
   var DB = { c: {}, g: {} };
   var saveT = 0;
   function load() { var d = jp(LS.getItem('nxs_chat') || 'null', null); DB = d && d.c ? d : { c: {}, g: {} }; if (!DB.g) DB.g = {}; }
-  function save() { clearTimeout(saveT); saveT = setTimeout(function () { try { LS.setItem('nxs_chat', JSON.stringify(DB)); } catch (e) { } }, 300); }
+  function mergeInto(a, b) {   // b (gespeichert, evtl. von einem anderen Tab) in a einfügen
+    if (!b || !b.c) return a;
+    for (var k in b.c) {
+      var ca = a.c[k], cb = b.c[k];
+      if (!ca) { a.c[k] = cb; continue; }
+      var by = {}; ca.m.forEach(function (m) { by[m.i] = m; });
+      cb.m.forEach(function (m) { var x = by[m.i]; if (!x) { ca.m.push(m); by[m.i] = m; } else if (x.q && !m.q) delete x.q; });
+      ca.m.sort(function (p, q) { return p.ts - q.ts; });
+      ca.r = Math.max(ca.r || 0, cb.r || 0);
+    }
+    for (var g in (b.g || {})) if (!a.g[g] && !(a.gd && a.gd[g]) && !(b.gd && b.gd[g])) a.g[g] = b.g[g];
+    a.gd = Object.assign({}, b.gd || {}, a.gd || {});
+    for (var d in a.gd) { delete a.g[d]; delete a.c['g:' + d]; }
+    return a;
+  }
+  function save() { clearTimeout(saveT); saveT = setTimeout(function () { try { DB = mergeInto(DB, jp(LS.getItem('nxs_chat') || 'null', null)); LS.setItem('nxs_chat', JSON.stringify(DB)); } catch (e) { } }, 300); }
   function conv(k) { return DB.c[k] || (DB.c[k] = { m: [], r: 0 }); }
   function unread(k) { var c = DB.c[k]; if (!c) return 0; var n = 0; for (var i = 0; i < c.m.length; i++) if (c.m[i].f !== me.uid && c.m[i].ts > c.r) n++; return n; }
   function totalUnread() { var n = 0; for (var k in DB.c) n += unread(k); return n; }
@@ -233,18 +249,18 @@
     pc.onicecandidate = function (e) { if (e.candidate) pub(fid, { k: 'sig', c: e.candidate }); };
     pc.onnegotiationneeded = function () {
       P.making = true;
-      pc.setLocalDescription().then(function () { pub(fid, { k: 'sig', d: pc.localDescription }); }).catch(function () { }).then(function () { P.making = false; });
+      pc.createOffer().then(function (o) { return pc.setLocalDescription(o); }).then(function () { pub(fid, { k: 'sig', d: pc.localDescription }); }).catch(function () { }).then(function () { P.making = false; });
     };
     pc.ontrack = function (e) {
-      if (!P.audio) { P.audio = new Audio(); P.audio.autoplay = true; }
-      P.audio.srcObject = e.streams[0] || new MediaStream([e.track]);
-      var pl = P.audio.play(); if (pl && pl.catch) pl.catch(function () { if (call) { call.needTap = true; render(); } });
+      unlockAudio(); P.audio = AUD;
+      AUD.removeAttribute('src'); AUD.srcObject = e.streams[0] || new MediaStream([e.track]);
+      var pl = AUD.play(); if (pl && pl.catch) pl.catch(function () { if (call) { call.needTap = true; render(); } });
     };
     pc.onconnectionstatechange = function () {
       var s = pc.connectionState;
       if (s === 'failed' || s === 'closed') { dropPeer(fid); if (call && call.fid === fid && call.state === 'on') lostCall(); }
       else if (s === 'disconnected') { if (call && call.fid === fid && call.state === 'on') lostCall(); }
-      else if (s === 'connected' && call && call.fid === fid) { call.lost = 0; if (!call.t0) call.t0 = now(); render(); }
+      else if (s === 'connected' && call && call.fid === fid) { call.lost = 0; call.conn = 1; if (!call.t0) call.t0 = now(); render(); }
     };
     return P;
   }
@@ -258,7 +274,7 @@
       P.ignore = !P.polite && col; if (P.ignore) return;
       pc.setRemoteDescription(o.d).then(function () {
         flushQ();
-        if (o.d.type === 'offer') return pc.setLocalDescription().then(function () { pub(fid, { k: 'sig', d: pc.localDescription }); });
+        if (o.d.type === 'offer') return pc.createAnswer().then(function (an) { return pc.setLocalDescription(an); }).then(function () { pub(fid, { k: 'sig', d: pc.localDescription }); });
       }).catch(function () { });
     } else if (o.c) {
       if (!pc.remoteDescription) P.q.push(o.c); else pc.addIceCandidate(o.c).catch(function () { });
@@ -266,6 +282,14 @@
   }
 
   /* ---------- Anruf ---------- */
+  var AUD = null;
+  function unlockAudio() {      // muss in einem Klick passieren (Safari/iOS)
+    try {
+      if (!AUD) { AUD = document.createElement('audio'); AUD.setAttribute('playsinline', ''); AUD.autoplay = true; root.appendChild(AUD); }
+      if (!AUD.srcObject) { AUD.src = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA='; var p = AUD.play(); if (p && p.catch) p.catch(function () { }); }
+      ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume();
+    } catch (e) { }
+  }
   var ringT = 0, ac = null, ringI = 0;
   function ringStart() {
     ringStop();
@@ -289,6 +313,7 @@
   }
   function startCall(fid) {
     if (call) return;
+    unlockAudio();
     if (!online(fid)) { flash('Der Freund ist nicht online.'); return; }
     if (!window.RTCPeerConnection) { flash('Dein Browser unterstützt keine Anrufe.'); return; }
     call = { fid: fid, state: 'out', t0: 0, muted: false };
@@ -313,7 +338,7 @@
   function acceptNow(fid) {
     attachMic(fid).then(function () { pub(fid, { k: 'callok' }); render(); renderBtn(); }).catch(function () { pub(fid, { k: 'callno' }); endCall('Mikrofon nicht erlaubt', false); });
   }
-  function acceptCall() { if (!call || call.state !== 'in') return; ringStop(); clearTimeout(ringT); call.state = 'on'; call.t0 = now(); acceptNow(call.fid); render(); renderBtn(); }
+  function acceptCall() { if (!call || call.state !== 'in') return; unlockAudio(); ringStop(); clearTimeout(ringT); call.state = 'on'; call.t0 = now(); acceptNow(call.fid); render(); renderBtn(); }
   function declineCall() { if (!call) return; pub(call.fid, { k: 'callno' }); endCall('', false); }
   function onCallOk(fid) {
     if (!call || call.fid !== fid) return;
@@ -442,7 +467,7 @@
   function reqCount() { return reqs.length; }
   function callInfo() {
     var nm = nameOf(call.fid);
-    var st = call.state === 'in' ? nm + ' ruft an' : call.state === 'out' ? 'Rufe ' + nm + ' …' : nm + (call.lost ? ' · Verbindung …' : ' · ' + fmt(call.t0 ? now() - call.t0 : 0));
+    var st = call.state === 'in' ? nm + ' ruft an' : call.state === 'out' ? 'Rufe ' + nm + ' …' : nm + (call.lost ? ' · Verbindung …' : !call.conn ? ' · verbinde …' : ' · ' + fmt(call.t0 ? now() - call.t0 : 0));
     var acts = [];
     if (call.state === 'in') acts.push(h('button', { class: 'go', onclick: acceptCall }, icon('phone'), 'Annehmen'), h('button', { class: 'red', onclick: declineCall, title: 'Ablehnen' }, icon('hang')));
     else { if (call.state === 'on') acts.push(h('button', { onclick: toggleMute, title: 'Stumm' }, icon(call.muted ? 'micoff' : 'mic'))); acts.push(h('button', { class: 'red', onclick: hangup, title: 'Auflegen' }, icon('hang'))); }
@@ -563,7 +588,7 @@
   function leaveG(g) {
     if (!DB.g[g]) return;
     DB.g[g].mem.forEach(function (m) { if (m.u !== me.uid) post(m.u, 'l' + g + me.uid.slice(0, 4), { k: 'gleave', g: g }); });
-    delete DB.g[g]; delete DB.c['g:' + g]; save(); toList(); renderBtn();
+    delete DB.g[g]; delete DB.c['g:' + g]; (DB.gd = DB.gd || {})[g] = 1; save(); toList(); renderBtn();
   }
 
   /* ---------- Freunde (Firebase) ---------- */
