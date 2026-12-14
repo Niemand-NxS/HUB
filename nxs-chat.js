@@ -105,13 +105,15 @@
   var DB = { c: {}, g: {} };
   var saveT = 0;
   function load() { var d = jp(LS.getItem('nxs_chat') || 'null', null); DB = d && d.c ? d : { c: {}, g: {} }; if (!DB.g) DB.g = {}; }
+  function st(m) { return m.s != null ? m.s : (m.q ? 0 : 2); }   // 0 nicht gesendet, 1 in Warteschlange (Broker), 2 angekommen, 3 gelesen
+  function setS(m, s) { if (st(m) < s) { m.s = s; delete m.q; save(); render(); } }
   function mergeInto(a, b) {   // b (gespeichert, evtl. von einem anderen Tab) in a einfügen
     if (!b || !b.c) return a;
     for (var k in b.c) {
       var ca = a.c[k], cb = b.c[k];
       if (!ca) { a.c[k] = cb; continue; }
       var by = {}; ca.m.forEach(function (m) { by[m.i] = m; });
-      cb.m.forEach(function (m) { var x = by[m.i]; if (!x) { ca.m.push(m); by[m.i] = m; } else if (x.q && !m.q) delete x.q; });
+      cb.m.forEach(function (m) { var x = by[m.i]; if (!x) { ca.m.push(m); by[m.i] = m; } else { if (st(m) > st(x)) x.s = st(m); if (m.a && (!x.a || m.a.length > x.a.length)) x.a = m.a; } });
       ca.m.sort(function (p, q) { return p.ts - q.ts; });
       ca.r = Math.max(ca.r || 0, cb.r || 0);
     }
@@ -124,7 +126,14 @@
   function conv(k) { return DB.c[k] || (DB.c[k] = { m: [], r: 0 }); }
   function unread(k) { var c = DB.c[k]; if (!c) return 0; var n = 0; for (var i = 0; i < c.m.length; i++) if (c.m[i].f !== me.uid && c.m[i].ts > c.r) n++; return n; }
   function totalUnread() { var n = 0; for (var k in DB.c) n += unread(k); return n; }
-  function markRead(k) { var c = conv(k), l = c.m[c.m.length - 1]; var t = l ? l.ts : now(); if (c.r !== t) { c.r = t; save(); } }
+  function markRead(k) { var c = conv(k), l = c.m[c.m.length - 1]; var t = l ? l.ts : now(); if (c.r !== t) { c.r = t; save(); } sendRead(k); }
+  function sendRead(k) {   // Lesebestätigung an den Absender (nur 1:1)
+    if (k.indexOf('g:') === 0 || !me) return;
+    var c = DB.c[k]; if (!c) return;
+    var l = null; for (var i = c.m.length - 1; i >= 0; i--) if (c.m[i].f !== me.uid) { l = c.m[i]; break; }
+    if (!l || c.rs === l.i || (c.r || 0) < l.ts) return;
+    post(k, 'r' + me.uid.slice(0, 6), { k: 'read', i: l.i }, function (ok) { if (ok) { c.rs = l.i; save(); } });
+  }
 
   /* ---------- Zustand ---------- */
   var me = null;            // {uid, name}
@@ -156,10 +165,10 @@
     obj.f = me.uid; obj.n = me.name;
     try { client.publish(T + 'u/' + to, JSON.stringify(obj), { qos: 0 }); return true; } catch (e) { return false; }
   }
-  function post(to, id, obj) { // Nachrichten: QoS 1 + gespeichert, bis der Empfänger sie abholt
+  function post(to, id, obj, cb) { // Nachrichten: QoS 1 + gespeichert, bis der Empfänger sie abholt; cb(ok) kommt, wenn der Broker sie angenommen hat
     if (!client || !mqttOk) return false;
     obj.f = me.uid; obj.n = me.name;
-    try { client.publish(T + 'm/' + to + '/' + id, JSON.stringify(obj), { qos: 1, retain: true }); return true; } catch (e) { return false; }
+    try { client.publish(T + 'm/' + to + '/' + id, JSON.stringify(obj), { qos: 1, retain: true }, function (err) { if (cb) cb(!err); }); return true; } catch (e) { return false; }
   }
   function clearTopic(topic) { try { client.publish(topic, '', { qos: 1, retain: true }); } catch (e) { } }
   function subPresence() {
@@ -228,7 +237,9 @@
       }
       if (key && topic) { post(from, 'a' + id + '_' + me.uid.slice(0, 6), { k: 'ack', i: id }); }
     } else if (k === 'ack') {
-      markDelivered(String(o.i || ''));
+      markDelivered(String(o.i || ''), from);
+    } else if (k === 'read') {
+      if (fr) readUpTo(from, String(o.i || ''));
     } else if (k === 'ginv') {
       if (fr && o.g && Array.isArray(o.mem)) {
         var g = String(o.g).slice(0, 24);
@@ -245,24 +256,42 @@
     } else if (fr && k === 'call') onCall(from, o);
     if (topic) clearTopic(topic);
   }
-  function markDelivered(id) {
-    for (var k in DB.c) { var m = DB.c[k].m; for (var i = m.length - 1; i >= 0; i--) if (m[i].i === id && m[i].q) { delete m[i].q; save(); render(); return; } }
+  function markDelivered(id, from) {
+    for (var k in DB.c) {
+      var m = DB.c[k].m;
+      for (var i = m.length - 1; i >= 0; i--) if (m[i].i === id && m[i].f === me.uid) {
+        if (k.indexOf('g:') === 0) {
+          var a = m[i].a || (m[i].a = []); if (a.indexOf(from) < 0) a.push(from);
+          if (a.length >= groupMembers(k.slice(2)).length - 1) setS(m[i], 2); else { if (st(m[i]) < 1) m[i].s = 1; save(); render(); }
+        } else setS(m[i], 2);
+        return;
+      }
+    }
+  }
+  function readUpTo(from, id) {
+    var c = DB.c[from]; if (!c) return;
+    var idx = -1; for (var i = 0; i < c.m.length; i++) if (c.m[i].i === id) { idx = i; break; }
+    if (idx < 0) return;
+    for (var j = 0; j <= idx; j++) if (c.m[j].f === me.uid) setS(c.m[j], 3);
   }
   var lastSend = 0;
   function sendText(k, text) {
     text = text.trim().slice(0, 500); if (!text || now() - lastSend < 250) return; lastSend = now();
-    var m = { i: rid(), f: me.uid, n: me.name, ts: now(), x: text, q: 1 };
+    var m = { i: rid(), f: me.uid, n: me.name, ts: now(), x: text, s: 0 };
     addMsg(k, m, false);
     deliver(k, m);
   }
   function deliver(k, m) {
     if (k.indexOf('g:') === 0) {
       var g = k.slice(2);
-      groupMembers(g).forEach(function (mm) { if (mm.u !== me.uid) post(mm.u, m.i, { k: 'msg', g: g, i: m.i, ts: m.ts, x: m.x }); });
-    } else post(k, m.i, { k: 'msg', i: m.i, ts: m.ts, x: m.x });
+      groupMembers(g).forEach(function (mm) { if (mm.u !== me.uid) post(mm.u, m.i, { k: 'msg', g: g, i: m.i, ts: m.ts, x: m.x }, function (ok) { if (ok) setS(m, 1); }); });
+    } else post(k, m.i, { k: 'msg', i: m.i, ts: m.ts, x: m.x }, function (ok) { if (ok) setS(m, 1); });
   }
   function flushQueues() {   // noch nicht bestätigte Nachrichten erneut einstellen
-    for (var k in DB.c) DB.c[k].m.forEach(function (m) { if (m.q && m.f === me.uid && now() - m.ts > 15000) deliver(k, m); });
+    for (var k in DB.c) {
+      DB.c[k].m.forEach(function (m) { var s = st(m); if (m.f === me.uid && s < 2 && (s === 0 || now() - m.ts > 15000)) deliver(k, m); });
+      sendRead(k);
+    }
   }
   function onPresence(u) { renderBtn(); if (open) render(); }
 
@@ -417,7 +446,7 @@
     '.msgs{padding:10px;display:flex;flex-direction:column;gap:6px}.m{max-width:82%;padding:6px 10px;border-radius:12px;background:var(--soft);word-wrap:break-word;overflow-wrap:anywhere;white-space:pre-wrap;line-height:1.35}.m.me{align-self:flex-end;background:var(--fg);color:var(--bg)}.m.me small{color:var(--bg)}.m small{display:block;font-size:10px;color:var(--mute);margin-bottom:1px}.m.q{opacity:.6}' +
     '.in{display:flex;gap:6px;padding:8px;border-top:1px solid var(--soft)}.in input{flex:1;min-width:0;background:var(--soft);border:1px solid var(--soft);border-radius:18px;color:var(--fg);padding:8px 12px;font-size:16px;outline:0}.in input:focus{border-color:var(--c1)}.in input{border-radius:8px}' +
     '.go{background:var(--fg);color:var(--bg);font-weight:600;justify-content:center;border-radius:6px}.go:hover{background:var(--fg);opacity:.85}.red{background:#b4513a;color:#fff}.red:hover{background:#c4604a}' +
-    '.cb{display:flex;align-items:center;gap:6px;padding:8px 12px;background:var(--soft)}.cb.ring{box-shadow:inset 3px 0 var(--c2)}.cb.live{box-shadow:inset 3px 0 var(--on)}.cb .mid b{font-size:15px}.tools{display:flex;gap:6px;padding:8px 10px;border-bottom:1px solid var(--soft)}.tools button{border:1px solid var(--soft)}.tk{font-size:10px;color:var(--mute);margin-left:6px}.m.me .tk{color:var(--bg);opacity:.7}.note{font-size:12px;color:var(--mute);line-height:1.4}.empty{padding:22px 16px;text-align:center;color:var(--mute);line-height:1.5}.empty a{color:var(--c1)}' +
+    '.cb{display:flex;align-items:center;gap:6px;padding:8px 12px;background:var(--soft)}.cb.ring{box-shadow:inset 3px 0 var(--c2)}.cb.live{box-shadow:inset 3px 0 var(--on)}.cb .mid b{font-size:15px}.tools{display:flex;gap:6px;padding:8px 10px;border-bottom:1px solid var(--soft)}.tools button{border:1px solid var(--soft)}.tk{font-size:10px;color:var(--mute);margin-left:6px}.tk.r{opacity:1;font-weight:700}.tk.w{opacity:1;color:var(--c2);font-weight:700}.stl{align-self:flex-end;font-size:11px;color:var(--mute);margin:-3px 4px 2px;text-align:right}.m.me .tk{color:var(--bg);opacity:.7}.note{font-size:12px;color:var(--mute);line-height:1.4}.empty{padding:22px 16px;text-align:center;color:var(--mute);line-height:1.5}.empty a{color:var(--c1)}' +
     '.call{padding:16px;text-align:center}.call h3{margin:8px 0 2px;font-size:17px}.call p{margin:0 0 14px;color:var(--mute)}.acts{display:flex;gap:10px;justify-content:center}.acts button{padding:10px 14px;border-radius:22px}' +
     '.fld{padding:10px 12px;display:flex;flex-direction:column;gap:8px}.fld input[type=text]{background:var(--soft);border:1px solid var(--soft);border-radius:8px;color:var(--fg);padding:8px 10px;font-size:16px}.chk{display:flex;gap:8px;align-items:center;padding:4px 0}' +
     '#t{position:fixed;max-width:240px;background:var(--bg);color:var(--fg);border:1px solid var(--soft);border-radius:10px;padding:7px 10px;font-size:13px;box-shadow:0 4px 16px rgba(0,0,0,.45);display:none;cursor:pointer;z-index:3}#t b{display:block;font-size:12px;color:var(--mute)}#t span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
@@ -560,6 +589,15 @@
     });
     if (top) b.scrollTop = top;
   }
+  function stLabel(k, m) {
+    var s = st(m), g = k.indexOf('g:') === 0;
+    if (s === 0) return mqttOk ? 'Wird gesendet …' : 'Nicht gesendet – geht raus, sobald du wieder online bist';
+    if (s === 1) {
+      if (g) { var n = (m.a || []).length, t = groupMembers(k.slice(2)).length - 1; return n ? 'Angekommen bei ' + n + ' von ' + t + ' – der Rest steht in der Warteschlange' : 'In Warteschlange – wartet, bis die Mitglieder online kommen'; }
+      return online(k) ? 'Gesendet – wird gleich zugestellt' : 'In Warteschlange – wartet, bis ' + nameOf(k) + ' online kommt';
+    }
+    return s === 3 ? 'Gelesen' : 'Angekommen';
+  }
   function renderConv(val, hadFocus) {
     var k = view.k, isG = k.indexOf('g:') === 0, g = isG ? k.slice(2) : null;
     var title = isG ? (DB.g[g] ? DB.g[g].name : 'Gruppe') : nameOf(k);
@@ -570,7 +608,10 @@
     var b = h('div', { class: 'bd' }), list = h('div', { class: 'msgs' });
     var c = conv(k);
     if (!c.m.length) list.append(h('div', { class: 'empty', text: 'Noch keine Nachrichten.' }));
-    c.m.forEach(function (m) { var mine = m.f === me.uid; list.append(h('div', { class: 'm' + (mine ? ' me' : '') }, (isG && !mine) ? h('small', { text: m.n || 'Spieler' }) : null, m.x, mine ? h('span', { class: 'tk', text: m.q ? '…' : '✓' }) : null)); });
+    var lastMine = -1; c.m.forEach(function (m, ix) { if (m.f === me.uid) lastMine = ix; });
+    c.m.forEach(function (m) { var mine = m.f === me.uid; list.append(h('div', { class: 'm' + (mine ? ' me' : '') }, (isG && !mine) ? h('small', { text: m.n || 'Spieler' }) : null, m.x, mine ? h('span', { class: 'tk' + (st(m) === 3 ? ' r' : st(m) === 0 ? ' w' : ''), text: st(m) === 0 ? '!' : st(m) >= 2 ? '✓✓' : '✓' }) : null));
+      if (mine && c.m.indexOf(m) === lastMine) list.append(h('div', { class: 'stl', text: stLabel(k, m) }));
+    });
     b.append(list); panel.append(b);
     var inp = h('input', { type: 'text', maxlength: '500', placeholder: 'Nachricht …', autocomplete: 'off' }); inp.value = val || '';
     var send = function () { var t = inp.value; if (t.trim()) { inp.value = ''; sendText(k, t); } };
