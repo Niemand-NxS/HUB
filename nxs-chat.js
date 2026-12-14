@@ -5,10 +5,32 @@
   'use strict';
   if (window.NXChat || window !== window.top) return;
 
+  /* --- NxS-Net: erst direkt, bei Fehler über den Cloudflare-Relay (cloudflare/worker.js) --- */
+  var CF = ''; // z. B. 'https://relay.deine-domain.de' (leer = aus)
+  var CFMAP = { 'firestore.googleapis.com': '/fs', 'identitytoolkit.googleapis.com': '/idt', 'securetoken.googleapis.com': '/sts' };
+  function cfOn() { try { return +localStorage.getItem('nxs_cf') > Date.now(); } catch (e) { return false; } }
+  function cfSet(on) { try { if (on) localStorage.setItem('nxs_cf', Date.now() + 600000); else localStorage.removeItem('nxs_cf'); } catch (e) { } }
+  if (CF && !window.__nxsNet) {
+    window.__nxsNet = 1;
+    var rawFetch = window.fetch.bind(window);
+    window.fetch = function (i, o) {
+      var u = typeof i === 'string' ? i : '', m = /^https:\/\/([^\/]+)(\/.*)$/.exec(u), alt = m && CFMAP[m[1]] ? CF + CFMAP[m[1]] + m[2] : null;
+      if (!alt) return rawFetch(i, o);
+      if (cfOn()) return rawFetch(alt, o).catch(function () { cfSet(0); return rawFetch(i, o); });
+      var ctl = window.AbortController ? new AbortController() : null, tm = ctl && setTimeout(function () { ctl.abort(); }, 7000);
+      var o2 = ctl && !(o && o.signal) ? Object.assign({}, o, { signal: ctl.signal }) : o;
+      return rawFetch(i, o2).then(function (r) { clearTimeout(tm); return r; }, function () {
+        clearTimeout(tm);
+        return rawFetch(alt, o).then(function (r) { cfSet(1); return r; });
+      });
+    };
+  }
+
   var K = 'AIzaSyCiMQjFS-J8J8yQKyBiod51qoAEccQjCGM';
   var FS = 'https://firestore.googleapis.com/v1/projects/hub-infos/databases/(default)/documents/';
   var HUB = 'https://niemand-nxs.github.io/HUB/';
   var BROKERS = ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt', 'wss://test.mosquitto.org:8081'];
+  if (CF) BROKERS = ['wss://broker.emqx.io:8084/mqtt', CF.replace('https', 'wss') + '/mqtt/emqx', 'wss://broker.hivemq.com:8884/mqtt', CF.replace('https', 'wss') + '/mqtt/hivemq', 'wss://test.mosquitto.org:8081', CF.replace('https', 'wss') + '/mqtt/mosq'];
   var MQTT_JS = 'https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js';
   var ICE = [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun1.l.google.com:19302' },
     { urls: ['turn:openrelay.metered.ca:80', 'turn:openrelay.metered.ca:443', 'turns:openrelay.metered.ca:443?transport=tcp'], username: 'openrelayproject', credential: 'openrelayproject' }];
@@ -108,7 +130,7 @@
   var me = null;            // {uid, name}
   var friends = {};         // uid -> {name}
   var pres = {};            // uid -> {o, g, t}
-  var client = null, mqttOk = false, brokerIx = 0, fails = 0;
+  var client = null, mqttOk = false, brokerIx = CF && cfOn() ? 1 : 0, fails = 0;
   var peers = {};           // uid -> WebRTC (nur für Anrufe)
   var reqs = [];            // eingehende Freundschaftsanfragen
   var call = null;          // {fid, state: out|in|on, t0, muted, stream, lost, resume}
