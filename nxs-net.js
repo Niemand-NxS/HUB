@@ -71,8 +71,11 @@
     window.fetch = function (i, o) {
       var u = typeof i === 'string' ? i : '', m = /^https:\/\/([^\/]+)(\/.*)$/.exec(u), alt = m && HOSTS[m[1]] ? CF + HOSTS[m[1]] + m[2] : null;
       if (!alt) return rawFetch(i, o);
-      if (useCf('fb')) return rawFetch(alt, o).catch(function () { return rawFetch(i, o); });
-      return rawFetch(i, o).catch(function () { set('fb', false); return rawFetch(alt, o); });
+      // Fehlerseiten (Relay gesperrt, Cloudflare-Fehler, Filter-Hinweisseite) sind kein JSON: dann gilt der Weg als ausgefallen
+      var okRes = function (r) { return r.status === 204 || /json/i.test(r.headers.get('content-type') || ''); };
+      var via = function (url) { return rawFetch(url, o).then(function (r) { if (!okRes(r)) throw new Error('kein JSON'); return r; }); };
+      if (useCf('fb')) return via(alt).catch(function () { return via(i).catch(function () { return rawFetch(alt, o); }); });
+      return via(i).catch(function () { set('fb', false); return via(alt).catch(function () { return rawFetch(i, o); }); });
     };
   }
 
