@@ -11,6 +11,7 @@
   var PROBE = { fb: 'https://securetoken.googleapis.com/', peer: 'https://0.peerjs.com/' };
   var HOSTS = { 'firestore.googleapis.com': '/fs', 'identitytoolkit.googleapis.com': '/idt', 'securetoken.googleapis.com': '/sts' };
   var MQ = { 'broker.emqx.io': 'emqx', 'broker.hivemq.com': 'hivemq', 'test.mosquitto.org': 'mosq' };
+  try { localStorage.removeItem(LSK); } catch (e) { }   // bei jedem Seitenstart neu testen: alte Ergebnisse aus einem anderen Spiel oder Netz gelten nicht
   var rawFetch = window.fetch ? window.fetch.bind(window) : null, probing = {};
 
   function rd() { try { return JSON.parse(localStorage.getItem(LSK) || '{}') || {}; } catch (e) { return {}; } }
