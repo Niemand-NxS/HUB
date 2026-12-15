@@ -5,32 +5,12 @@
   'use strict';
   if (window.NXChat || window !== window.top) return;
 
-  /* --- NxS-Net: erst direkt, bei Fehler über den Cloudflare-Relay (cloudflare/worker.js) --- */
-  var CF = 'https://nxs-relay.lia-clu.workers.dev'; // z. B. 'https://relay.deine-domain.de' (leer = aus)
-  var CFMAP = { 'firestore.googleapis.com': '/fs', 'identitytoolkit.googleapis.com': '/idt', 'securetoken.googleapis.com': '/sts' };
-  function cfOn() { try { return +localStorage.getItem('nxs_cf') > Date.now(); } catch (e) { return false; } }
-  function cfSet(on) { try { if (on) localStorage.setItem('nxs_cf', Date.now() + 600000); else localStorage.removeItem('nxs_cf'); } catch (e) { } }
-  if (CF && !window.__nxsNet) {
-    window.__nxsNet = 1;
-    var rawFetch = window.fetch.bind(window);
-    window.fetch = function (i, o) {
-      var u = typeof i === 'string' ? i : '', m = /^https:\/\/([^\/]+)(\/.*)$/.exec(u), alt = m && CFMAP[m[1]] ? CF + CFMAP[m[1]] + m[2] : null;
-      if (!alt) return rawFetch(i, o);
-      if (cfOn()) return rawFetch(alt, o).catch(function () { cfSet(0); return rawFetch(i, o); });
-      var ctl = window.AbortController ? new AbortController() : null, tm = ctl && setTimeout(function () { ctl.abort(); }, 7000);
-      var o2 = ctl && !(o && o.signal) ? Object.assign({}, o, { signal: ctl.signal }) : o;
-      return rawFetch(i, o2).then(function (r) { clearTimeout(tm); return r; }, function () {
-        clearTimeout(tm);
-        return rawFetch(alt, o).then(function (r) { cfSet(1); return r; });
-      });
-    };
-  }
+  var NET = window.NXS_NET || { cf: '', d: function () { return null; }, set: function () { }, useCf: function () { return false; }, mq: function (u) { return u.slice(); }, isRelay: function () { return false; } };   // nxs-net.js (Cloudflare-Weg), fehlt es: nur direkt
 
   var K = 'AIzaSyCiMQjFS-J8J8yQKyBiod51qoAEccQjCGM';
   var FS = 'https://firestore.googleapis.com/v1/projects/hub-infos/databases/(default)/documents/';
   var HUB = 'https://niemand-nxs.github.io/HUB/';
-  var BROKERS = ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt', 'wss://test.mosquitto.org:8081'];
-  if (CF) BROKERS = ['wss://broker.emqx.io:8084/mqtt', CF.replace('https', 'wss') + '/mqtt/emqx', 'wss://broker.hivemq.com:8884/mqtt', CF.replace('https', 'wss') + '/mqtt/hivemq', 'wss://test.mosquitto.org:8081', CF.replace('https', 'wss') + '/mqtt/mosq'];
+  var DIRECT = ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt', 'wss://test.mosquitto.org:8081'];
   var MQTT_JS = 'https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js';
   var ICE = [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun1.l.google.com:19302' },
     { urls: ['turn:openrelay.metered.ca:80', 'turn:openrelay.metered.ca:443', 'turns:openrelay.metered.ca:443?transport=tcp'], username: 'openrelayproject', credential: 'openrelayproject' }];
@@ -139,7 +119,7 @@
   var me = null;            // {uid, name}
   var friends = {};         // uid -> {name}
   var pres = {};            // uid -> {o, g, t}
-  var client = null, mqttOk = false, brokerIx = CF && cfOn() ? 1 : 0, fails = 0;
+  var client = null, mqttOk = false, brokerIx = 0, fails = 0, curUrl = '';
   var peers = {};           // uid -> WebRTC (nur für Anrufe)
   var reqs = [];            // eingehende Freundschaftsanfragen
   var call = null;          // {fid, state: out|in|on, t0, muted, stream, lost, resume}
@@ -179,8 +159,12 @@
     delete ids[me.uid];
     Object.keys(ids).forEach(function (u) { client.subscribe(T + 'p/' + u, { qos: 0 }); });
   }
+  var lastSwitch = 0;
   function beat() {
     if (!client || !mqttOk) return;
+    if (NET.isRelay(curUrl) && NET.d('mq') === true && now() - lastSwitch > 120000) {   // direkte Verbindung geht: vom Relay dorthin wechseln
+      lastSwitch = now(); brokerIx = 0; var old = client; client = null; mqttOk = false; try { old.end(true); } catch (e) { } setTimeout(connectMqtt, 300); return;
+    }
     var vis = document.visibilityState === 'visible', g = GAME;
     if (vis) { try { LS.setItem('nxs_vis', JSON.stringify({ g: GAME, t: now() })); } catch (e) { } }
     else { var v = jp(LS.getItem('nxs_vis') || 'null', null); if (v && now() - v.t < 40000) return; g = ''; }   // ein sichtbarer Tab meldet das Spiel
@@ -189,12 +173,12 @@
   function connectMqtt() {
     loadMqtt().then(function () {
       if (!me) return;
-      var url = BROKERS[brokerIx % BROKERS.length];
+      var list = NET.mq(DIRECT), url = curUrl = list[brokerIx % list.length];
       client = window.mqtt.connect(url, { clientId: 'nxs' + me.uid.slice(0, 8) + rid(), clean: true, reconnectPeriod: 4000, connectTimeout: 8000, keepalive: 30 });
       var c = client;
       c.on('connect', function () {
         if (c !== client) return;
-        mqttOk = true; fails = 0;
+        mqttOk = true; fails = 0; if (!NET.isRelay(curUrl)) NET.set('mq', true);
         c.subscribe(T + 'u/' + me.uid, { qos: 0 }); c.subscribe(T + 'm/' + me.uid + '/+', { qos: 1 });
         subPresence(); beat(); resumeCall(); flushQueues(); renderBtn();
       });
@@ -205,7 +189,7 @@
         if (topic === T + 'u/' + me.uid) handle(String(o.f || ''), o);
         else if (topic.indexOf(T + 'm/' + me.uid + '/') === 0) { handle(String(o.f || ''), o, topic); }
       });
-      var bad = function () { mqttOk = false; if (c !== client) return; if (++fails >= 3) { fails = 0; brokerIx++; try { c.end(true); } catch (e) { } client = null; setTimeout(connectMqtt, 1000); } renderBtn(); };
+      var bad = function () { mqttOk = false; if (c !== client) return; if (++fails >= 3) { fails = 0; brokerIx++; if (!NET.isRelay(curUrl)) NET.set('mq', false); try { c.end(true); } catch (e) { } client = null; setTimeout(connectMqtt, 1000); } renderBtn(); };
       c.on('close', bad); c.on('error', function () { });
     }).catch(function () { setTimeout(connectMqtt, 10000); });
   }

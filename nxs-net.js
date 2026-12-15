@@ -1,23 +1,77 @@
+/* NxS-Net – Verbindungsweg für alle NxS-Seiten.
+   Reihenfolge: erst über den Cloudflare-Relay (cloudflare/worker.js), im Hintergrund wird die direkte Verbindung getestet.
+   Klappt sie, wird ab dann direkt verbunden, sonst bleibt der Relay. Fällt der gewählte Weg aus, wird der andere versucht.
+   Ohne eingetragene CF-Adresse ist alles aus und es wird nur direkt verbunden. */
 (function () {
   'use strict';
-  /* --- NxS-Net: erst direkt, bei Fehler über den Cloudflare-Relay (cloudflare/worker.js) --- */
-  var CF = 'https://nxs-relay.lia-clu.workers.dev'; // z. B. 'https://relay.deine-domain.de' (leer = aus)
-  var CFMAP = { 'firestore.googleapis.com': '/fs', 'identitytoolkit.googleapis.com': '/idt', 'securetoken.googleapis.com': '/sts' };
-  function cfOn() { try { return +localStorage.getItem('nxs_cf') > Date.now(); } catch (e) { return false; } }
-  function cfSet(on) { try { if (on) localStorage.setItem('nxs_cf', Date.now() + 600000); else localStorage.removeItem('nxs_cf'); } catch (e) { } }
-  if (CF && !window.__nxsNet) {
-    window.__nxsNet = 1;
-    var rawFetch = window.fetch.bind(window);
-    window.fetch = function (i, o) {
-      var u = typeof i === 'string' ? i : '', m = /^https:\/\/([^\/]+)(\/.*)$/.exec(u), alt = m && CFMAP[m[1]] ? CF + CFMAP[m[1]] + m[2] : null;
-      if (!alt) return rawFetch(i, o);
-      if (cfOn()) return rawFetch(alt, o).catch(function () { cfSet(0); return rawFetch(i, o); });
-      var ctl = window.AbortController ? new AbortController() : null, tm = ctl && setTimeout(function () { ctl.abort(); }, 7000);
-      var o2 = ctl && !(o && o.signal) ? Object.assign({}, o, { signal: ctl.signal }) : o;
-      return rawFetch(i, o2).then(function (r) { clearTimeout(tm); return r; }, function () {
-        clearTimeout(tm);
-        return rawFetch(alt, o).then(function (r) { cfSet(1); return r; });
+  if (window.NXS_NET) return;
+  var CF = 'https://nxs-relay.lia-clu.workers.dev';   // z. B. 'https://relay.deine-domain.de' (leer = aus)
+
+  var TTL_OK = 30 * 60000, TTL_NO = 10 * 60000, LSK = 'nxs_net';
+  var PROBE = { fb: 'https://securetoken.googleapis.com/', peer: 'https://0.peerjs.com/' };
+  var HOSTS = { 'firestore.googleapis.com': '/fs', 'identitytoolkit.googleapis.com': '/idt', 'securetoken.googleapis.com': '/sts' };
+  var MQ = { 'broker.emqx.io': 'emqx', 'broker.hivemq.com': 'hivemq', 'test.mosquitto.org': 'mosq' };
+  var rawFetch = window.fetch ? window.fetch.bind(window) : null, probing = {};
+
+  function rd() { try { return JSON.parse(localStorage.getItem(LSK) || '{}') || {}; } catch (e) { return {}; } }
+  function wr(o) { try { localStorage.setItem(LSK, JSON.stringify(o)); } catch (e) { } }
+  function set(kind, v) { var o = rd(); o[kind] = [v ? 1 : 0, Date.now()]; wr(o); }
+  function d(kind) {   // true: direkt erreichbar, false: nicht erreichbar, null: unbekannt
+    var e = rd()[kind]; if (!e) return null;
+    if (Date.now() - e[1] > (e[0] ? TTL_OK : TTL_NO)) return null;
+    return !!e[0];
+  }
+  function test(kind) {
+    if (probing[kind]) return probing[kind];
+    var p;
+    if (kind === 'mq') {
+      p = new Promise(function (ok) {
+        try {
+          var ws = new WebSocket('wss://broker.emqx.io:8084/mqtt', 'mqtt'), t = setTimeout(function () { try { ws.close(); } catch (e) { } ok(false); }, 6000);
+          ws.onopen = function () { clearTimeout(t); try { ws.close(); } catch (e) { } ok(true); };
+          ws.onerror = function () { clearTimeout(t); ok(false); };
+        } catch (e) { ok(false); }
       });
+    } else {
+      p = new Promise(function (ok) {
+        var t = setTimeout(function () { ok(false); }, 6000);
+        rawFetch(PROBE[kind], { mode: 'no-cors', cache: 'no-store' }).then(function () { clearTimeout(t); ok(true); }, function () { clearTimeout(t); ok(false); });
+      });
+    }
+    probing[kind] = p.then(function (v) { set(kind, v); delete probing[kind]; return v; });
+    return probing[kind];
+  }
+  function useCf(kind) {   // true: über den Relay verbinden
+    if (!CF) return false;
+    var v = d(kind);
+    if (v === null) test(kind);   // direkte Verbindung im Hintergrund testen
+    return v !== true;
+  }
+  function mq(urls) {   // Broker-Liste: je Broker Relay und direkt, die bevorzugte Variante zuerst
+    if (!CF) return urls.slice();
+    var cf = useCf('mq'), out = [];
+    urls.forEach(function (u) {
+      var m = /^wss:\/\/([^:\/]+)/.exec(u), k = m && MQ[m[1]];
+      if (!k) { out.push(u); return; }
+      var r = CF.replace(/^http/, 'ws') + '/mqtt/' + k;
+      if (cf) out.push(r, u); else out.push(u, r);
+    });
+    return out;
+  }
+  function peer() {   // PeerJS-Optionen für den Relay oder null für direkt
+    if (!CF) return null;
+    return { host: CF.replace(/^https?:\/\//, ''), port: 443, secure: true, path: '/peer/' };
+  }
+
+  window.NXS_NET = { cf: CF, d: d, test: test, set: set, useCf: useCf, mq: mq, peer: peer, isRelay: function (u) { return !!CF && String(u).indexOf(CF.replace(/^http/, 'ws')) === 0; } };
+
+  // fetch für die Firebase-Adressen: erst Relay, sonst direkt (und umgekehrt, wenn der gewählte Weg ausfällt)
+  if (CF && rawFetch) {
+    window.fetch = function (i, o) {
+      var u = typeof i === 'string' ? i : '', m = /^https:\/\/([^\/]+)(\/.*)$/.exec(u), alt = m && HOSTS[m[1]] ? CF + HOSTS[m[1]] + m[2] : null;
+      if (!alt) return rawFetch(i, o);
+      if (useCf('fb')) return rawFetch(alt, o).catch(function () { return rawFetch(i, o); });
+      return rawFetch(i, o).catch(function () { set('fb', false); return rawFetch(alt, o); });
     };
   }
 })();
