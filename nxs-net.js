@@ -74,4 +74,38 @@
       return rawFetch(i, o).catch(function () { set('fb', false); return rawFetch(alt, o); });
     };
   }
+
+  /* Update-Hinweis: prüft alle 3 Minuten, ob die Seite auf dem Server neu ist, und bietet "Neu laden" an (nie automatisch, damit kein Spielstand verloren geht) */
+  function watchUpdate() {
+    if (window !== window.top || !/^https?:$/.test(location.protocol) || !rawFetch) return;
+    var base = null, shown = false;
+    function sig(r) { return (r.headers.get('etag') || '') + '|' + (r.headers.get('last-modified') || ''); }
+    function banner() {
+      if (shown) return; shown = true;
+      var b = document.createElement('div'), dark = window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches;
+      b.setAttribute('role', 'status');
+      b.style.cssText = 'position:fixed;left:50%;top:calc(10px + env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:2147483646;display:flex;gap:10px;align-items:center;max-width:92vw;padding:8px 8px 8px 14px;border-radius:999px;font:500 14px/1.3 Barlow,system-ui,sans-serif;box-shadow:0 4px 18px rgba(0,0,0,.25);background:' + (dark ? '#eceae6' : '#121315') + ';color:' + (dark ? '#121315' : '#eceae6');
+      var t = document.createElement('span'); t.textContent = 'Neue Version verfügbar';
+      var go = document.createElement('button'); go.textContent = 'Neu laden';
+      go.style.cssText = 'border:0;border-radius:999px;padding:6px 14px;font:inherit;font-weight:600;cursor:pointer;background:#c8a27b;color:#121315';
+      go.onclick = function () { location.reload(); };
+      var x = document.createElement('button'); x.textContent = '×'; x.setAttribute('aria-label', 'Schließen');
+      x.style.cssText = 'border:0;background:transparent;color:inherit;font:inherit;font-size:18px;cursor:pointer;padding:0 8px';
+      x.onclick = function () { b.remove(); };
+      b.append(t, go, x); (document.body || document.documentElement).appendChild(b);
+    }
+    function check() {
+      if (shown) return Promise.resolve();
+      return rawFetch(location.pathname, { method: 'HEAD', cache: 'no-store' }).then(function (r) {
+        if (!r.ok) return;
+        var v = sig(r); if (v === '|') return;
+        if (base === null) base = v; else if (v !== base) banner();
+      }, function () { });
+    }
+    check();
+    setInterval(check, 180000);
+    document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') check(); });
+    window.NXS_NET.checkUpdate = check;
+  }
+  watchUpdate();
 })();
