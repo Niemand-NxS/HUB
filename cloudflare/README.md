@@ -8,3 +8,12 @@ Klappt sie, wird ab dann (und beim nächsten Laden) direkt verbunden, sonst blei
 2. Im Worker unter Settings → Domains & Routes eine eigene Domain/Subdomain anhängen, z. B. `relay.deine-domain.de`
    (`*.workers.dev` wird von Filtern oft blockiert).
 3. In `nxs-net.js` (HUB) die Konstante `CF` auf `https://relay.deine-domain.de` setzen. Das ist die einzige Stelle: alle Spiele laden die Datei vom HUB.
+
+## TURN für Spieler-zu-Spieler-Verbindungen (WebRTC)
+
+Multiplayer in SnowBrawl, Ideallinie, RTG, Mucoria und die Anrufe laufen direkt zwischen den Geräten (WebRTC). Strenge Netze blocken das.
+Ein TURN-Server leitet den Verkehr dann über Port 443/TCP, was fast immer erlaubt ist.
+
+1. Cloudflare-Dashboard → Realtime → TURN Server → Create. Das gibt eine **Key ID** und ein **API Token**.
+2. Im Worker unter Settings → Variables and Secrets zwei Einträge anlegen: `TURN_KEY_ID` (Text) und `TURN_KEY_API_TOKEN` (Secret).
+3. Worker erneut deployen. Ohne diese Variablen nutzen die Spiele nur die öffentlichen Server (weniger zuverlässig).

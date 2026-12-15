@@ -5,6 +5,7 @@
 //   /.ws /.lp /.json -> Firebase Realtime Database (europe-west1)
 //   /mqtt/emqx|hivemq|mosq -> MQTT über WebSocket
 //   /peer/...        -> PeerJS-Server (Signalisierung)
+//   /turn            -> TURN-Zugangsdaten (Cloudflare Realtime TURN), damit WebRTC auch hinter Firewalls Spieler verbindet
 const SHORT = { fs: 'firestore.googleapis.com', idt: 'identitytoolkit.googleapis.com', sts: 'securetoken.googleapis.com' };
 const ALLOWED = new Set(Object.values(SHORT));
 const RTDB = 'hub-infos-default-rtdb.europe-west1.firebasedatabase.app';
@@ -12,7 +13,7 @@ const MQ = { emqx: 'https://broker.emqx.io:8084/mqtt', hivemq: 'https://broker.h
 const ORIGINS = ['https://niemand-nxs.github.io', 'https://hockeygames79.github.io'];
 
 export default {
-  async fetch(req) {
+  async fetch(req, env) {
     const u = new URL(req.url), parts = u.pathname.split('/').filter(Boolean), k = parts[0] || '', rest = parts.slice(1);
     const origin = req.headers.get('Origin') || '';
     if (!ORIGINS.includes(origin)) return new Response('Forbidden', { status: 403 });
@@ -23,6 +24,14 @@ export default {
       'Access-Control-Max-Age': '86400'
     };
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
+
+    if (k === 'turn') {   // TURN-Zugangsdaten von Cloudflare (Realtime TURN); braucht die Variablen TURN_KEY_ID und TURN_KEY_API_TOKEN
+      if (!env || !env.TURN_KEY_ID || !env.TURN_KEY_API_TOKEN) return new Response('{"iceServers":[]}', { headers: { ...cors, 'Content-Type': 'application/json' } });
+      const r = await fetch('https://rtc.live.cloudflare.com/v1/turn/keys/' + env.TURN_KEY_ID + '/credentials/generate-ice-servers', {
+        method: 'POST', headers: { Authorization: 'Bearer ' + env.TURN_KEY_API_TOKEN, 'Content-Type': 'application/json' }, body: JSON.stringify({ ttl: 86400 })
+      });
+      return new Response(r.body, { status: r.status, headers: { ...cors, 'Content-Type': 'application/json' } });
+    }
 
     const ws = req.headers.get('Upgrade') === 'websocket';
     let target = null;   // vollständige Ziel-URL

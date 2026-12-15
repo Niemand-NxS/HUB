@@ -64,7 +64,224 @@
     return { host: CF.replace(/^https?:\/\//, ''), port: 443, secure: true, path: '/peer/' };
   }
 
-  window.NXS_NET = { cf: CF, d: d, test: test, set: set, useCf: useCf, mq: mq, peer: peer, isRelay: function (u) { return !!CF && String(u).indexOf(CF.replace(/^http/, 'ws')) === 0; } };
+  // ICE-Server für WebRTC (Spieler-zu-Spieler, Anrufe): TURN über Port 443/TCP kommt auch durch strenge Schul-Firewalls.
+  // Der Worker liefert Cloudflare-TURN-Zugangsdaten (siehe cloudflare/README.md), sonst gelten die öffentlichen Server.
+  var ICE_BASE = [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun.cloudflare.com:3478' },
+    { urls: ['turn:openrelay.metered.ca:80', 'turn:openrelay.metered.ca:443', 'turns:openrelay.metered.ca:443?transport=tcp'], username: 'openrelayproject', credential: 'openrelayproject' }];
+  var iceList = ICE_BASE.slice(), icePromise = null;
+  function ice() {
+    if (icePromise) return icePromise;
+    icePromise = new Promise(function (ok) {
+      if (!CF || !rawFetch) return ok(iceList);
+      var t = setTimeout(function () { ok(iceList); }, 4000);
+      rawFetch(CF + '/turn', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+        if (j && j.iceServers && j.iceServers.length) iceList = [].concat(j.iceServers, ICE_BASE);
+        clearTimeout(t); ok(iceList);
+      }).catch(function () { clearTimeout(t); ok(iceList); });
+    });
+    return icePromise;
+  }
+
+  // ===== Mehrspieler-Verbindung für PeerJS-Spiele: WebRTC (PeerJS) und MQTT über den Server gleichzeitig =====
+  // Strenge Netze (Schule) blocken WebRTC zwischen Geräten. Dann läuft das Spiel über einen MQTT-Broker (wie in Mucoria).
+  // Gleiche Schnittstelle wie PeerJS (Peer: on/connect/destroy/reconnect, Verbindung: on/once/send/close/open/peer).
+  function Em() { this._h = {}; }
+  Em.prototype.on = function (e, f) { (this._h[e] = this._h[e] || []).push(f); return this; };
+  Em.prototype.once = function (e, f) { var s = this, w = function () { s.off(e, w); f.apply(s, arguments); }; return this.on(e, w); };
+  Em.prototype.off = function (e, f) { var a = this._h[e]; if (a) { var i = a.indexOf(f); if (i >= 0) a.splice(i, 1); } return this; };
+  Em.prototype.emit = function (e) { var a = (this._h[e] || []).slice(), args = [].slice.call(arguments, 1); for (var i = 0; i < a.length; i++) { try { a[i].apply(this, args); } catch (x) { if (window.console) console.error(x); } } };
+  function rid() { return Math.random().toString(36).slice(2, 10); }
+  var PT = 'nxs-p/v1/', BROKER = 'wss://broker.emqx.io:8084/mqtt';
+  function loadMqtt() {
+    return window.mqtt ? Promise.resolve(window.mqtt) : new Promise(function (ok, no) {
+      var s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js';
+      s.onload = function () { window.mqtt ? ok(window.mqtt) : no(new Error('mqtt')); }; s.onerror = function () { no(new Error('mqtt')); };
+      document.head.appendChild(s);
+    });
+  }
+  function brokerConnect(will) {
+    return loadMqtt().then(function (m) {
+      var list = mq([BROKER]), i = 0;
+      return new Promise(function (ok, no) {
+        (function next() {
+          if (i >= list.length) return no(new Error('broker'));
+          var url = list[i++], done = false, c = m.connect(url, { clientId: 'nxsp' + rid() + rid(), keepalive: 30, reconnectPeriod: 0, connectTimeout: 6000, clean: true, will: will });
+          c.once('connect', function () { done = true; if (!window.NXS_NET.isRelay(url)) set('mq', true); ok(c); });
+          var bad = function () { if (done) return; done = true; try { c.end(true); } catch (e) { } next(); };
+          c.once('error', bad); c.once('close', bad);
+        })();
+      });
+    });
+  }
+
+  function ShimConn(peer, remote, cid) {
+    Em.call(this); this.peer = remote; this.open = false; this.cid = cid; this._p = peer; this._closed = false; this._rx = Date.now();
+    var s = this; this._t = setInterval(function () { if (!s.open) return; s._p._pub(remote, { k: 'h', f: peer.id, i: cid }); if (Date.now() - s._rx > 12000) s._end(true); }, 3000);
+  }
+  ShimConn.prototype = Object.create(Em.prototype);
+  ShimConn.prototype._opened = function () { if (this.open || this._closed) return; this.open = true; this._rx = Date.now(); this.emit('open'); };
+  ShimConn.prototype.send = function (d) { if (this.open) this._p._pub(this.peer, { k: 'd', f: this._p.id, i: this.cid, d: d }); };
+  ShimConn.prototype._end = function (notify) { if (this._closed) return; this._closed = true; this.open = false; clearInterval(this._t); if (notify) this._p._pub(this.peer, { k: 'x', f: this._p.id, i: this.cid }); delete this._p.conns[this.peer + ':' + this.cid]; this.emit('close'); };
+  ShimConn.prototype.close = function () { this._end(true); };
+
+  function ShimPeer(id) {
+    Em.call(this); this.id = id || ('s' + rid()); this.named = !!id; this.destroyed = false; this.conns = {}; this.up = {}; this.c = null;
+    this._boot();
+  }
+  ShimPeer.prototype = Object.create(Em.prototype);
+  ShimPeer.prototype._boot = function () {
+    var s = this, will = s.named ? { topic: PT + s.id + '/up', payload: '', retain: true, qos: 0 } : undefined;
+    return brokerConnect(will).then(function (c) {
+      if (s.destroyed) { try { c.end(true); } catch (e) { } return; }
+      s.c = c;
+      c.on('message', function (t, b) { s._msg(t, b); });
+      c.on('close', function () { if (!s.destroyed && s.c === c) { s.c = null; s.emit('disconnected'); } });
+      c.on('error', function () { });
+      var go = function () { c.subscribe(PT + s.id + '/in', { qos: 0 }); s.emit('open', s.id); };
+      if (!s.named) return go();
+      c.subscribe(PT + s.id + '/up');
+      var n = 0, iv = setInterval(function () {
+        if (s.up[s.id]) { clearInterval(iv); c.unsubscribe(PT + s.id + '/up'); delete s.up[s.id]; s.emit('error', { type: 'unavailable-id' }); return; }
+        if (++n >= 8) { clearInterval(iv); c.unsubscribe(PT + s.id + '/up'); c.publish(PT + s.id + '/up', '1', { retain: true, qos: 0 }); go(); }
+      }, 150);
+    }).catch(function (e) { s.emit('error', { type: 'network', message: String(e && e.message || e) }); });
+  };
+  ShimPeer.prototype.reconnect = function () { if (!this.destroyed && !this.c) this._boot(); };
+  ShimPeer.prototype._pub = function (to, o) { if (this.c && this.c.connected) this.c.publish(PT + to + '/in', JSON.stringify(o), { qos: 0 }); };
+  ShimPeer.prototype._msg = function (t, b) {
+    var p = String(b), m;
+    if (/\/up$/.test(t)) { this.up[t.slice(PT.length, -3)] = p; return; }
+    try { m = JSON.parse(p); } catch (e) { return; }
+    if (!m || !m.f) return;
+    var key = m.f + ':' + m.i, c = this.conns[key];
+    if (m.k === 'c') {
+      if (c) return;
+      c = this.conns[key] = new ShimConn(this, m.f, m.i); this.emit('connection', c);
+      var s = this; setTimeout(function () { s._pub(m.f, { k: 'o', f: s.id, i: m.i }); c._opened(); }, 0);
+    } else if (c) {
+      c._rx = Date.now();
+      if (m.k === 'o') c._opened(); else if (m.k === 'd') c.emit('data', m.d); else if (m.k === 'x') c._end(false);
+    }
+  };
+  ShimPeer.prototype.connect = function (id) {
+    var s = this, c = new ShimConn(s, id, rid()); s.conns[id + ':' + c.cid] = c;
+    if (!s.c) { setTimeout(function () { s.emit('error', { type: 'network' }); }, 0); return c; }
+    s.c.subscribe(PT + id + '/up'); var n = 0;
+    var iv = setInterval(function () {
+      if (s.destroyed || !s.c) { clearInterval(iv); return; }
+      if (s.up[id]) { clearInterval(iv); s.c.unsubscribe(PT + id + '/up'); delete s.up[id]; s._pub(id, { k: 'c', f: s.id, i: c.cid }); return; }
+      if (++n >= 12) { clearInterval(iv); s.c.unsubscribe(PT + id + '/up'); delete s.conns[id + ':' + c.cid]; clearInterval(c._t); s.emit('error', { type: 'peer-unavailable' }); }
+    }, 150);
+    return c;
+  };
+  ShimPeer.prototype.destroy = function () {
+    if (this.destroyed) return; this.destroyed = true;
+    for (var k in this.conns) try { this.conns[k]._end(true); } catch (e) { }
+    var c = this.c; this.c = null;
+    if (c) { if (this.named) try { c.publish(PT + this.id + '/up', '', { retain: true, qos: 0 }); } catch (e) { } setTimeout(function () { try { c.end(true); } catch (e) { } }, 150); }
+  };
+
+  // Eine Verbindung, die über WebRTC und MQTT gleichzeitig aufgebaut wird; benutzt wird der Weg, der zuerst offen ist (Client)
+  // bzw. auf dem die erste Nachricht ankommt (Host).
+  function DualConn(remote, isHost) {
+    Em.call(this); this.peer = remote; this.open = false; this.cands = []; this.active = null; this.isHost = isHost; this._closed = false;
+  }
+  DualConn.prototype = Object.create(Em.prototype);
+  DualConn.prototype._add = function (c, kind) {
+    var d = this; c._k = kind; this.cands.push(c);
+    var pick = function (x) { d.active = x; d.cands.forEach(function (o) { if (o !== x) try { o.close(); } catch (e) { } }); d.cands = [x]; };
+    var opened = function () {
+      if (d._closed) return;
+      if (!d.isHost && !d.active) {
+        // WebRTC (direkt, schneller) bevorzugen: kommt MQTT zuerst, kurz auf WebRTC warten
+        if (c._k === 'sh' && d.cands.some(function (x) { return x._k === 'pj' && !x.open; })) {
+          if (!d._w) d._w = setTimeout(function () { if (d.active || d._closed) return; var pj = d.cands.filter(function (x) { return x._k === 'pj' && x.open; })[0]; pick(pj || c); if (!d.open) { d.open = true; d.emit('open'); } }, 1500);
+          return;
+        }
+        clearTimeout(d._w); pick(c);
+      }
+      if (!d.open) { d.open = true; d.emit('open'); }
+    };
+    if (c.open) setTimeout(opened, 0); else c.on('open', opened);
+    c.on('data', function (m) {
+      if (d._closed) return;
+      if (!d.active) { d.active = c; d.cands.forEach(function (o) { if (o !== c) try { o.close(); } catch (e) { } }); d.cands = [c]; }
+      if (c === d.active) d.emit('data', m);
+    });
+    c.on('close', function () {
+      var i = d.cands.indexOf(c); if (i >= 0) d.cands.splice(i, 1);
+      if (d._closed) return;
+      if (c === d.active || (!d.cands.length)) { d._closed = true; d.open = false; d.emit('close'); }
+    });
+  };
+  DualConn.prototype.send = function (m) { var c = this.active || (this.isHost ? null : this.cands.filter(function (x) { return x.open; })[0]); if (c && c.open) c.send(m); };
+  DualConn.prototype.close = function () { if (this._closed) return; clearTimeout(this._w); this._closed = true; this.open = false; this.cands.forEach(function (c) { try { c.close(); } catch (e) { } }); this.emit('close'); };
+
+  function DualPeer(id) { Em.call(this); this.id = id; this.destroyed = false; this.t = {}; this.inc = {}; this.pu = 0; }
+  DualPeer.prototype = Object.create(Em.prototype);
+  DualPeer.prototype._attach = function (kind, p) {
+    var dp = this; this.t[kind] = p; if (!this.id) this.id = p.id;
+    p.on('connection', function (c) {
+      if (dp.destroyed) return;
+      var d = dp.inc[c.peer];
+      if (d && !d._closed) { d._add(c, kind); return; }
+      d = dp.inc[c.peer] = new DualConn(c.peer, true); d._add(c, kind); dp.emit('connection', d);
+    });
+    p.on('disconnected', function () { p._down = true; if (!dp.destroyed && Object.keys(dp.t).every(function (k) { return dp.t[k]._down; })) dp.emit('disconnected'); });
+    p.on('error', function (e) {
+      if (dp.destroyed) return;
+      if (e && e.type === 'peer-unavailable') { if (++dp.pu >= Object.keys(dp.t).length) { dp.pu = 0; dp.emit('error', e); } return; }
+      if (Object.keys(dp.t).length < 2 || !e || e.type === 'unavailable-id') dp.emit('error', e);
+    });
+  };
+  DualPeer.prototype.connect = function (id) {
+    var d = new DualConn(id, false), t = this.t;
+    Object.keys(t).forEach(function (k) { try { d._add(k === 'pj' ? t[k].connect(id, { reliable: true }) : t[k].connect(id), k); } catch (e) { } });
+    return d;
+  };
+  DualPeer.prototype.reconnect = function () { var t = this.t; Object.keys(t).forEach(function (k) { t[k]._down = false; try { t[k].reconnect(); } catch (e) { } }); };
+  DualPeer.prototype.destroy = function () { if (this.destroyed) return; this.destroyed = true; var t = this.t; Object.keys(t).forEach(function (k) { try { t[k].destroy(); } catch (e) { } }); };
+
+  function pjOpen(id) {   // PeerJS: erst Relay, direkt wird getestet (siehe oben), der andere Weg als Ersatz
+    var rel = peer(), order = !rel ? [null] : (d('peer') !== true ? [rel, null] : [null, rel]);
+    if (rel && d('peer') === null) test('peer');
+    var via = function (o) {
+      return ice().then(function (l) {
+        return new Promise(function (res, rej) {
+          if (!window.Peer) return rej(new Error('PeerJS fehlt'));
+          var opt = Object.assign({}, o || {}, { config: { iceServers: l } }), p = new window.Peer(id || undefined, opt), up = false;
+          var to = setTimeout(function () { try { p.destroy(); } catch (e) { } rej(new Error('Server antwortet nicht')); }, 8000);
+          p.on('open', function () { up = true; clearTimeout(to); res(p); });
+          p.on('error', function (e) { if (up) return; clearTimeout(to); try { p.destroy(); } catch (x) { } rej(e); });
+        });
+      });
+    }, last = null;
+    return order.reduce(function (pr, o) {
+      return pr.catch(function (e) { if (e && e.type === 'unavailable-id') throw e; if (e) last = e; return via(o).then(function (p) { if (!o && rel) set('peer', true); return p; }, function (er) { if (!o && rel) set('peer', false); throw er; }); });
+    }, Promise.reject(null)).catch(function (e) { throw e || last || new Error('Verbindung fehlgeschlagen'); });
+  }
+  function openPeer(id) {   // -> Promise<DualPeer>
+    return new Promise(function (ok, no) {
+      var dp = new DualPeer(id), oks = 0, done = 0, unav = false, last = null, grace = false, fin = false, timer = null;
+      function end(f) { if (fin) return; fin = true; clearTimeout(timer); f(); }
+      function check() {
+        if (fin) return;
+        if (unav) return end(function () { dp.destroy(); no({ type: 'unavailable-id' }); });
+        if (oks > 0 && (done === 2 || grace)) return end(function () { ok(dp); });
+        if (done === 2) end(function () { dp.destroy(); no(last || new Error('Verbindung fehlgeschlagen')); });
+      }
+      function got(kind, pr) {
+        pr.then(function (p) { if (dp.destroyed) { try { p.destroy(); } catch (e) { } return; } dp._attach(kind, p); oks++; if (oks === 1 && !fin) timer = setTimeout(function () { grace = true; check(); }, 2500); }, function (e) { last = e || last; if (e && e.type === 'unavailable-id') unav = true; }).then(function () { done++; check(); });
+      }
+      got('pj', pjOpen(id));
+      var sp = new ShimPeer(id);
+      got('sh', new Promise(function (res, rej) {
+        sp.once('open', function () { res(sp); }); sp.once('error', function (e) { rej(e); });
+      }));
+    });
+  }
+
+  window.NXS_NET = { cf: CF, openPeer: openPeer, ice: ice, iceNow: function () { return iceList; }, d: d, test: test, set: set, useCf: useCf, mq: mq, peer: peer, isRelay: function (u) { return !!CF && String(u).indexOf(CF.replace(/^http/, 'ws')) === 0; } };
 
   // fetch für die Firebase-Adressen: erst Relay, sonst direkt (und umgekehrt, wenn der gewählte Weg ausfällt)
   if (CF && rawFetch) {
@@ -111,5 +328,6 @@
     document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') check(); });
     window.NXS_NET.checkUpdate = check;
   }
+  ice();   // TURN-Zugangsdaten schon beim Start holen
   watchUpdate();
 })();

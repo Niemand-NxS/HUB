@@ -282,7 +282,7 @@
   /* ---------- WebRTC ---------- */
   function peer(fid) {
     if (peers[fid]) return peers[fid];
-    var pc = new RTCPeerConnection({ iceServers: ICE });
+    var pc = new RTCPeerConnection({ iceServers: (NET.iceNow ? NET.iceNow() : ICE) });
     var P = { pc: pc, fid: fid, polite: me.uid > fid, making: false, ignore: false, q: [], audio: null };
     peers[fid] = P;
     pc.onicecandidate = function (e) { if (e.candidate) pub(fid, { k: 'sig', c: e.candidate }); };
