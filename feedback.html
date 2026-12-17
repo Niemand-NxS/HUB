@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NxS Feedback</title>
+<style>
+:root{--bg:#eceae6;--card:#f6f4f0;--fg:#161719;--mute:#5b5e63;--line:#d8d5cf;--acc:#4a5a96}
+@media(prefers-color-scheme:dark){:root{--bg:#121315;--card:#1a1b1e;--fg:#efeeeb;--mute:#9da0a6;--line:#2a2c30;--acc:#8fa0dc}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 system-ui,sans-serif;padding:16px;max-width:760px;margin-inline:auto}
+h1{font-size:22px;margin:4px 0 12px}.bar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+button,select{font:inherit;background:var(--card);color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:6px 12px;cursor:pointer}
+.it{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:10px}
+.it b{font-size:16px}.tag{display:inline-block;font-size:12px;padding:1px 8px;border-radius:99px;border:1px solid var(--line);color:var(--mute);margin-right:6px}
+.tag.bug{color:#b5483a;border-color:#b5483a}.meta{color:var(--mute);font-size:12px;margin:4px 0;word-break:break-all}
+pre{white-space:pre-wrap;word-break:break-word;font:inherit;margin:6px 0}.err{font:12px/1.4 monospace;color:var(--mute);white-space:pre-wrap}
+.m img,.m video{max-width:100%;border-radius:8px;margin-top:8px;display:block}.note{color:var(--mute)}code{background:var(--card);padding:1px 5px;border-radius:4px}
+</style></head><body>
+<h1>NxS Feedback</h1>
+<div class="bar"><select id="f"><option value="">Alle</option><option value="bug">Bugs</option><option value="feature">Features</option><option value="game">Neue Spiele</option><option value="other">Sonstiges</option></select><button id="r">Neu laden</button></div>
+<div id="o" class="note">Lade …</div>
+<script>
+var K='AIzaSyCiMQjFS-J8J8yQKyBiod51qoAEccQjCGM',B='https://firestore.googleapis.com/v1/projects/hub-infos/databases/(default)/documents';
+function A(){try{return JSON.parse(localStorage.getItem('nxs_auth')||'null')}catch(e){return null}}
+function tok(){var a=A();if(!a||!a.rt)return Promise.resolve(null);if(a.idt&&a.exp>Date.now()+60000)return Promise.resolve(a);
+ return fetch('https://securetoken.googleapis.com/v1/token?key='+K,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'grant_type=refresh_token&refresh_token='+encodeURIComponent(a.rt)}).then(function(r){return r.json()}).then(function(j){a.idt=j.id_token;a.rt=j.refresh_token||a.rt;a.exp=Date.now()+(+j.expires_in||3600)*1000;localStorage.setItem('nxs_auth',JSON.stringify(a));return a}).catch(function(){return null})}
+function api(p,o){o=o||{};return tok().then(function(a){if(!a)throw new Error('login');return fetch(B+p+(p.indexOf('?')<0?'?':'&')+'key='+K,{method:o.m||'GET',headers:{Authorization:'Bearer '+a.idt,'Content-Type':'application/json'},body:o.b?JSON.stringify(o.b):undefined})})}
+function g(d,k){var f=d.fields&&d.fields[k];return f?(f.stringValue!=null?f.stringValue:f.timestampValue||f.integerValue||''):''}
+function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
+var o=document.getElementById('o');
+function load(){o.className='note';o.textContent='Lade …';
+ api(':runQuery',{m:'POST',b:{structuredQuery:{from:[{collectionId:'feedback'}],orderBy:[{field:{fieldPath:'t'},direction:'DESCENDING'}],limit:60}}}).then(function(r){
+  if(r.status===403){var a=A();o.textContent='';o.append(el('div',null,'Kein Zugriff. Lege in der Firebase-Konsole (Firestore) eine Sammlung '),el('code',null,'admins'),el('div',null,' mit einem Dokument an, dessen Dokument-ID deine UID ist:'),el('code',null,a&&(a.uid||a.localId)||'(UID unbekannt – im HUB anmelden)'));return}
+  if(!r.ok)throw new Error(r.status);return r.json().then(show)}).catch(function(e){o.textContent=e.message==='login'?'Bitte zuerst im HUB anmelden (gleicher Browser).':'Fehler: '+e.message})}
+function show(a){var f=document.getElementById('f').value;o.textContent='';var n=0;
+ a.filter(function(x){return x.document}).forEach(function(x){var d=x.document,id=d.name.split('/').pop(),c=g(d,'cat');if(f&&f!==c)return;n++;
+  var it=el('div','it'),h=el('div');h.append(el('span','tag '+c,{bug:'Bug',feature:'Feature',game:'Neues Spiel',other:'Sonstiges'}[c]||c),el('b',null,g(d,'title')||g(d,'game')));it.append(h);
+  it.append(el('div','meta',new Date(g(d,'t')).toLocaleString('de-DE')+' · '+g(d,'name')+' · '+g(d,'game')+' · '+g(d,'scr')));
+  it.append(el('pre',null,g(d,'text')));
+  if(g(d,'err'))it.append(el('div','err',g(d,'err')));
+  it.append(el('div','meta',g(d,'url')+' | '+g(d,'ua')));
+  var m=el('div','m'),row=el('div');it.append(m,row);
+  if(+g(d,'media')){var b=el('button',null,'Anhänge laden ('+g(d,'media')+')');b.onclick=function(){media(id,m,b)};row.append(b)}
+  var del=el('button',null,'Löschen');del.onclick=function(){if(!del.dataset.s){del.dataset.s=1;del.textContent='Wirklich löschen?';return}rm(id,it)};row.append(del);
+  o.append(it)});
+ if(!n)o.textContent='Keine Einträge.'}
+function media(id,m,b){b.disabled=true;b.textContent='Lade …';api('/feedback/'+id+'/media?pageSize=40').then(function(r){return r.json()}).then(function(j){
+ var items={};(j.documents||[]).forEach(function(d){var it=g(d,'item');(items[it]=items[it]||{kind:g(d,'kind'),mime:g(d,'mime'),p:[]}).p[+g(d,'idx')]=g(d,'data')});
+ Object.keys(items).forEach(function(k){var x=items[k],bin=x.p.map(function(s){var t=atob(s),u=new Uint8Array(t.length);for(var i=0;i<t.length;i++)u[i]=t.charCodeAt(i);return u}),u=URL.createObjectURL(new Blob(bin,{type:x.mime}));
+  var e=x.kind==='video'?el('video'):el('img');e.src=u;if(x.kind==='video')e.controls=true;m.append(e)});b.remove()}).catch(function(){b.textContent='Fehler'})}
+function rm(id,it){api('/feedback/'+id+'/media?pageSize=40').then(function(r){return r.json()}).then(function(j){return Promise.all((j.documents||[]).map(function(d){return tok().then(function(a){return fetch('https://firestore.googleapis.com/v1/'+d.name+'?key='+K,{method:'DELETE',headers:{Authorization:'Bearer '+a.idt}})})}))}).then(function(){return api('/feedback/'+id,{m:'DELETE'})}).then(function(){it.remove()})}
+document.getElementById('r').onclick=load;document.getElementById('f').onchange=load;load();
+</script></body></html>

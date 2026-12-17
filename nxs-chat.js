@@ -446,7 +446,8 @@
     '.call{padding:16px;text-align:center}.call h3{margin:8px 0 2px;font-size:17px}.call p{margin:0 0 14px;color:var(--mute)}.acts{display:flex;gap:10px;justify-content:center}.acts button{padding:10px 14px;border-radius:22px}' +
     '.fld{padding:10px 12px;display:flex;flex-direction:column;gap:8px}.fld input[type=text]{background:var(--soft);border:1px solid var(--soft);border-radius:8px;color:var(--fg);padding:8px 10px;font-size:16px}.chk{display:flex;gap:8px;align-items:center;padding:4px 0}' +
     '#t{position:fixed;max-width:240px;background:var(--bg);color:var(--fg);border:1px solid var(--soft);border-radius:10px;padding:7px 10px;font-size:13px;box-shadow:0 4px 16px rgba(0,0,0,.45);display:none;cursor:pointer;z-index:3}#t b{display:block;font-size:12px;color:var(--mute)}#t span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
-    '#cb{position:fixed;background:var(--bg);color:var(--fg);border:1px solid var(--on);border-radius:20px;padding:4px 6px 4px 12px;font-size:13px;display:none;align-items:center;gap:6px;box-shadow:0 4px 16px rgba(0,0,0,.45);z-index:3}#cb.in2{border-color:var(--c1)}#cb button{padding:6px 10px;border-radius:16px}';
+    '#cb{position:fixed;background:var(--bg);color:var(--fg);border:1px solid var(--on);border-radius:20px;padding:4px 6px 4px 12px;font-size:13px;display:none;align-items:center;gap:6px;box-shadow:0 4px 16px rgba(0,0,0,.45);z-index:3}#cb.in2{border-color:var(--c1)}#cb button{padding:6px 10px;border-radius:16px}' +
+    '.tabs button.a{color:var(--fg)}.atts{display:flex;gap:6px;flex-wrap:wrap}.atts button{border:1px solid var(--soft);padding:7px 10px}.fld textarea{background:var(--soft);border:1px solid var(--soft);border-radius:8px;color:var(--fg);padding:8px 10px;font-size:16px;resize:vertical;min-height:90px}.thumbs{display:flex;gap:6px;flex-wrap:wrap}.th{position:relative;width:82px;height:62px;border-radius:8px;overflow:hidden;background:var(--soft)}.th img,.th video{width:100%;height:100%;object-fit:cover}.th button{position:absolute;top:2px;right:2px;width:20px;height:20px;padding:0;border-radius:50%;background:var(--bg);justify-content:center}.th button svg{width:12px;height:12px}#rc{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);background:var(--bg);color:var(--fg);border:1px solid var(--c2);border-radius:20px;padding:4px 6px 4px 12px;display:flex;align-items:center;gap:8px;font-size:13px;box-shadow:0 4px 16px rgba(0,0,0,.45);z-index:3}#rc i{width:9px;height:9px;border-radius:50%;background:#d33}#rc button{padding:6px 10px;border-radius:16px;background:var(--fg);color:var(--bg)}';
 
   function mount() {
     if (!document.querySelector('link[href*="family=Barlow"]')) { var fl = document.createElement('link'); fl.rel = 'stylesheet'; fl.href = 'https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@700&display=swap'; document.head.appendChild(fl); }
@@ -455,7 +456,7 @@
     root = host.attachShadow({ mode: 'open' });
     root.appendChild(h('style', { text: CSS }));
     badge = h('span', { id: 'n' });
-    btn = h('div', { id: 'b', role: 'button', 'aria-label': 'Freunde-Chat', tabindex: '0' }, icon('chat'), badge);
+    btn = h('div', { id: 'b', role: 'button', 'aria-label': 'NxS Chat und Feedback', tabindex: '0' }, icon('chat'), badge);
     panel = h('div', { id: 'p' });
     toastEl = h('div', { id: 't' });
     bar = h('div', { id: 'cb' });
@@ -574,6 +575,146 @@
     try { navigator.clipboard.writeText(text).then(done, function () { flash('Kopieren nicht möglich'); }); } catch (e) { flash('Kopieren nicht möglich'); }
   }
   function lastText(k) { var c = DB.c[k]; if (!c || !c.m.length) return ''; var l = c.m[c.m.length - 1]; return (l.f === me.uid ? 'Du: ' : '') + l.x; }
+  /* ---------- Feedback: Bug melden, Vorschläge ---------- */
+  var FBC = [
+    { k: 'bug', t: 'Bug melden', d: 'Etwas funktioniert nicht richtig (mit Screenshot oder Video)' },
+    { k: 'feature', t: 'Feature-Vorschlag', d: 'Eine Idee für ein Spiel oder den HUB' },
+    { k: 'game', t: 'Neues Spiel vorschlagen', d: 'Was soll NxS als Nächstes bauen?' },
+    { k: 'other', t: 'Sonstiges', d: 'Lob, Fragen, alles andere' }];
+  var ERRS = [];
+  addEventListener('error', function (e) { ERRS.push(String(e.message || 'Fehler').slice(0, 160) + (e.filename ? ' @' + String(e.filename).split('/').pop() + ':' + e.lineno : '')); if (ERRS.length > 6) ERRS.shift(); });
+  addEventListener('unhandledrejection', function (e) { var r = e.reason; ERRS.push('Promise: ' + String(r && r.message || r).slice(0, 160)); if (ERRS.length > 6) ERRS.shift(); });
+  var fb = null, rec = null, recEl = null;
+  var MAXV = 4200000, MAXI = 3;
+  function fbNew(cat) { fb = { cat: cat, title: '', text: '', media: [], busy: '', msg: '' }; view = { v: 'fbf' }; render(); }
+  function fbUrl(m) { if (!m.url) m.url = URL.createObjectURL(m.blob); return m.url; }
+  function blobJpeg(src, w, hh) {   // Bild (Bitmap/Video/Canvas) verkleinert als JPEG unter ~440 KB
+    return new Promise(function (res, rej) {
+      var sc = Math.min(1, 1280 / Math.max(w, hh)), c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w * sc)); c.height = Math.max(1, Math.round(hh * sc));
+      c.getContext('2d').drawImage(src, 0, 0, c.width, c.height);
+      var q = 0.78, go = function () { c.toBlob(function (b) { if (!b) return rej(new Error('toBlob')); if (b.size > 440000 && q > 0.3) { q -= 0.12; return go(); } res(b); }, 'image/jpeg', q); }; go();
+    });
+  }
+  function addMedia(kind, blob, name) {
+    if (kind === 'image' && fb.media.filter(function (m) { return m.kind === 'image'; }).length >= MAXI) { fb.msg = 'Maximal ' + MAXI + ' Bilder.'; return; }
+    if (kind === 'video') { if (fb.media.some(function (m) { return m.kind === 'video'; })) { fb.msg = 'Nur ein Video möglich.'; return; } if (blob.size > MAXV) { fb.msg = 'Video zu groß (max. 4 MB, ca. 30 s).'; return; } }
+    fb.media.push({ kind: kind, blob: blob, name: name || kind, mime: blob.type || (kind === 'video' ? 'video/webm' : 'image/jpeg') }); fb.msg = '';
+  }
+  function hideUi(v) { host.style.visibility = v ? 'hidden' : ''; }
+  function screenshot() {
+    if (!fb || fb.busy) return;
+    var md = navigator.mediaDevices, canvasFallback = function () {
+      var best = null; [].forEach.call(document.querySelectorAll('canvas'), function (c) { if (!best || c.width * c.height > best.width * best.height) best = c; });
+      if (!best || best.width < 50) { fb.msg = 'Screenshot nicht möglich – füge stattdessen ein Bild über „Datei“ hinzu.'; return Promise.resolve(); }
+      return blobJpeg(best, best.width, best.height).then(function (b) { addMedia('image', b, 'Spielbild'); }).catch(function () { fb.msg = 'Screenshot nicht möglich – füge stattdessen ein Bild über „Datei“ hinzu.'; });
+    };
+    var fin = function () { fb.busy = ''; hideUi(false); render(); };
+    fb.busy = 'Screenshot …'; render();
+    if (!md || !md.getDisplayMedia) return void canvasFallback().then(fin);
+    var stream;
+    md.getDisplayMedia({ video: true, audio: false, preferCurrentTab: true, selfBrowserSurface: 'include' }).then(function (s) {
+      stream = s; hideUi(true);
+      var v = document.createElement('video'); v.muted = true; v.srcObject = s; v.playsInline = true;
+      return v.play().then(function () { return new Promise(function (r) { setTimeout(r, 450); }); }).then(function () { return blobJpeg(v, v.videoWidth, v.videoHeight); });
+    }).then(function (b) { addMedia('image', b, 'Screenshot'); }, function (e) { if (e && e.name === 'NotAllowedError') { fb.msg = 'Screenshot abgebrochen.'; return; } return canvasFallback(); })
+      .then(function () { if (stream) stream.getTracks().forEach(function (t) { t.stop(); }); fin(); });
+  }
+  function videoRec() {
+    if (!fb || fb.busy || !window.MediaRecorder || !navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) return;
+    if (fb.media.some(function (m) { return m.kind === 'video'; })) { fb.msg = 'Nur ein Video möglich.'; return render(); }
+    navigator.mediaDevices.getDisplayMedia({ video: { frameRate: 15 }, audio: false, preferCurrentTab: true, selfBrowserSurface: 'include' }).then(function (s) {
+      var mt = ['video/webm;codecs=vp8', 'video/webm', 'video/mp4'].filter(function (t) { try { return MediaRecorder.isTypeSupported(t); } catch (e) { return false; } })[0] || '';
+      var mr = new MediaRecorder(s, mt ? { mimeType: mt, videoBitsPerSecond: 700000 } : { videoBitsPerSecond: 700000 }), chunks = [], size = 0, t0 = now();
+      rec = { mr: mr, s: s };
+      mr.ondataavailable = function (e) { if (e.data && e.data.size) { chunks.push(e.data); size += e.data.size; if (size > MAXV - 150000) stopRec(); } };
+      mr.onstop = function () {
+        clearInterval(rec && rec.iv); s.getTracks().forEach(function (t) { t.stop(); }); if (recEl) { recEl.remove(); recEl = null; } rec = null;
+        var b = new Blob(chunks, { type: (mr.mimeType || 'video/webm').split(';')[0] });
+        if (fb) { if (b.size) addMedia('video', b, 'Video'); view = { v: 'fbf' }; } open = true; panel.classList.add('on'); btn.classList.add('on'); render(); renderBtn();
+      };
+      s.getVideoTracks()[0].addEventListener('ended', stopRec);
+      mr.start(1000);
+      open = false; panel.classList.remove('on'); btn.classList.remove('on');
+      recEl = h('div', { id: 'rc' }, h('i'), h('span', { text: '0:00' }), h('button', { text: 'Stopp', onclick: stopRec })); root.append(recEl);
+      rec.iv = setInterval(function () { var el = now() - t0; if (recEl) recEl.querySelector('span').textContent = fmt(el); if (el > 30000) stopRec(); }, 500);
+      renderBtn();
+    }, function () { fb.msg = 'Aufnahme abgebrochen.'; render(); });
+  }
+  function stopRec() { try { if (rec && rec.mr.state !== 'inactive') rec.mr.stop(); } catch (e) { } }
+  function pickFiles() {
+    var i = document.createElement('input'); i.type = 'file'; i.accept = 'image/*,video/*'; i.multiple = true;
+    i.onchange = function () {
+      var fs = [].slice.call(i.files || []), p = Promise.resolve(); fb.busy = 'Lade …'; render();
+      fs.forEach(function (f) {
+        p = p.then(function () {
+          if (/^video\//.test(f.type)) { addMedia('video', f, f.name); return; }
+          if (!/^image\//.test(f.type)) return;
+          return createImageBitmap(f).then(function (bm) { return blobJpeg(bm, bm.width, bm.height); }).then(function (b) { addMedia('image', b, f.name); }).catch(function () { fb.msg = 'Bild konnte nicht gelesen werden.'; });
+        });
+      });
+      p.then(function () { fb.busy = ''; render(); });
+    }; i.click();
+  }
+  function b64(blob) { return new Promise(function (res, rej) { var r = new FileReader(); r.onload = function () { res(String(r.result).split(',')[1] || ''); }; r.onerror = rej; r.readAsDataURL(blob); }); }
+  function fbSend() {
+    if (!fb || fb.busy) return;
+    var text = fb.text.trim(); if (!text) { fb.msg = 'Bitte beschreibe kurz dein Anliegen.'; return render(); }
+    var id = rid(), chunks = [];
+    fb.media.forEach(function (m, it) { var n = Math.max(1, Math.ceil(m.blob.size / 450000)); for (var c = 0; c < n; c++) chunks.push({ it: it, m: m, c: c, n: n }); });
+    var f = { uid: sv(me.uid), name: sv(me.name || ''), cat: sv(fb.cat), title: sv(fb.title.trim().slice(0, 80)), text: sv(text.slice(0, 2000)), game: sv(GAME), url: sv(location.href.split('#')[0].slice(0, 300)), ua: sv(navigator.userAgent.slice(0, 300)), scr: sv(innerWidth + 'x' + innerHeight + '@' + (window.devicePixelRatio || 1)), err: sv(fb.cat === 'bug' ? ERRS.join('\n').slice(0, 1900) : ''), t: { timestampValue: new Date().toISOString() }, media: { integerValue: String(chunks.length) } };
+    fb.busy = 'Sende …'; fb.msg = ''; render();
+    fsr('feedback?documentId=' + id, { m: 'POST', b: { fields: f } }).then(function (r) {
+      if (!r.ok) throw new Error(r.status === 0 ? 'Keine Verbindung' : r.status === 403 ? 'Nicht erlaubt (Regeln noch nicht aktiv?)' : 'Fehler ' + r.status);
+      var p = Promise.resolve(), done = 0;
+      chunks.forEach(function (ck) {
+        p = p.then(function () { return b64(ck.m.blob.slice(ck.c * 450000, (ck.c + 1) * 450000)); }).then(function (d) {
+          return fsr('feedback/' + id + '/media?documentId=' + ck.it + '_' + ck.c, { m: 'POST', b: { fields: { item: { integerValue: String(ck.it) }, kind: sv(ck.m.kind), mime: sv(ck.m.mime), idx: { integerValue: String(ck.c) }, n: { integerValue: String(ck.n) }, data: sv(d) } } });
+        }).then(function (r) { if (!r.ok) throw new Error('Anhang konnte nicht gesendet werden'); fb.busy = 'Sende … ' + (++done) + '/' + chunks.length; render(); });
+      });
+      return p;
+    }).then(function () {
+      fb.media.forEach(function (m) { if (m.url) URL.revokeObjectURL(m.url); }); fb = null; view = { v: 'fb', ok: 'Danke! Deine Nachricht ist angekommen.' }; render();
+    }, function (e) { fb.busy = ''; fb.msg = (e && e.message || 'Senden fehlgeschlagen') + ' – versuche es später nochmal.'; render(); });
+  }
+  function tabsEl(a) {
+    return h('div', { class: 'tabs' },
+      h('button', { class: a === 'c' ? 'a' : '', text: 'Chat', onclick: function () { if (view.v !== 'list') toList(); } }),
+      h('button', { class: a === 'f' ? 'a' : '', text: 'Feedback', onclick: function () { view = { v: 'fb' }; render(); } }));
+  }
+  function renderFbMenu() {
+    panel.append(header('NxS Chat', 'Feedback')); panel.append(tabsEl('f'));
+    var b = h('div', { class: 'bd' }); panel.append(b);
+    if (view.ok) b.append(h('div', { class: 'note', style: 'padding:10px 14px;color:var(--on)', text: view.ok }));
+    FBC.forEach(function (c) { b.append(h('div', { class: 'row', onclick: function () { fbNew(c.k); } }, h('div', { class: 'mid' }, h('b', { text: c.t }), h('small', { text: c.d })))); });
+  }
+  function renderFbForm() {
+    var c = FBC.filter(function (x) { return x.k === fb.cat; })[0];
+    panel.append(header(c.t, GAME, h('button', { onclick: function () { view = { v: 'fb' }; render(); }, 'aria-label': 'Zurück' }, icon('back'))));
+    var f = h('div', { class: 'fld' });
+    var ti = h('input', { type: 'text', maxlength: '80', placeholder: fb.cat === 'game' ? 'Name / Idee des Spiels' : 'Titel (optional)', 'data-f': 't', autocomplete: 'off' }); ti.value = fb.title; ti.oninput = function () { fb.title = ti.value; };
+    var tx = h('textarea', { rows: '5', maxlength: '2000', 'data-f': 'x', placeholder: fb.cat === 'bug' ? 'Was ist passiert? Was hast du gemacht, was hätte passieren sollen?' : fb.cat === 'game' ? 'Worum geht es in dem Spiel? Was soll es können?' : fb.cat === 'feature' ? 'Beschreibe deine Idee …' : 'Deine Nachricht …' }); tx.value = fb.text; tx.oninput = function () { fb.text = tx.value; };
+    f.append(ti, tx);
+    var can = navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia, ab = h('div', { class: 'atts' });
+    ab.append(h('button', { text: 'Screenshot', onclick: screenshot }));
+    if (can && window.MediaRecorder && fb.cat === 'bug') ab.append(h('button', { text: 'Video aufnehmen', onclick: videoRec }));
+    ab.append(h('button', { text: 'Datei …', onclick: pickFiles }));
+    f.append(ab);
+    if (fb.media.length) {
+      var th = h('div', { class: 'thumbs' });
+      fb.media.forEach(function (m, i) {
+        var e = m.kind === 'image' ? h('img', { src: fbUrl(m), alt: m.name }) : h('video', { src: fbUrl(m), muted: '', playsinline: '', preload: 'metadata' });
+        th.append(h('div', { class: 'th' }, e, h('button', { 'aria-label': 'Entfernen', onclick: function () { if (m.url) URL.revokeObjectURL(m.url); fb.media.splice(i, 1); render(); } }, icon('x'))));
+      });
+      f.append(th);
+    }
+    if (fb.busy) f.append(h('div', { class: 'note', text: fb.busy }));
+    if (fb.msg) f.append(h('div', { class: 'note', style: 'color:var(--c2)', text: fb.msg }));
+    f.append(h('button', { class: 'go', text: fb.busy ? fb.busy : 'Absenden', onclick: fbSend }));
+    f.append(h('div', { class: 'note', text: 'Gesendet werden auch dein Name, das Spiel, Browser und Bildschirmgröße' + (fb.cat === 'bug' ? ' und die letzten Fehlermeldungen' : '') + '.' }));
+    panel.append(h('div', { class: 'bd' }, f));
+    var af = view._af && panel.querySelector('[data-f="' + view._af + '"]'); if (af) { af.focus(); try { af.setSelectionRange(af.value.length, af.value.length); } catch (e) { } }
+  }
+
   function toList() { view = { v: 'list', k: null }; render(); }
   function render() {
     if (!panel) return;
@@ -581,12 +722,15 @@
     if (!open) return;
     var keep = panel.querySelector('input,textarea'), val = keep ? keep.value : '', hadFocus = keep && root.activeElement === keep, bd = panel.querySelector('.bd'), top = bd ? bd.scrollTop : 0;
     view._top = top; view._bot = bd ? bd.scrollHeight - top - bd.clientHeight < 40 : true;
+    var ae = root.activeElement; view._af = ae && ae.getAttribute && ae.getAttribute('data-f');
     panel.textContent = '';
     if (!me) { panel.append(header('NxS Chat'), h('div', { class: 'empty' }, 'Melde dich im HUB an, um mit deinen Freunden zu chatten und sie anzurufen.', h('br'), h('br'), h('a', { href: HUB, target: '_blank', rel: 'noopener', text: 'Zum HUB' }))); return; }
+    if (view.v === 'fb') return renderFbMenu();
+    if (view.v === 'fbf' && fb) return renderFbForm();
     if (view.v === 'conv') return renderConv(val, hadFocus);
     if (view.v === 'newg') return renderNewG();
     if (view.v === 'add') return renderAdd(val, hadFocus);
-    panel.append(header('NxS Chat', mqttOk ? 'verbunden' : 'verbinde …'));
+    panel.append(header('NxS Chat', mqttOk ? 'verbunden' : 'verbinde …'), tabsEl('c'));
     if (call) panel.append(callBanner());
     panel.append(h('div', { class: 'tools' },
       h('button', { onclick: function () { view = { v: 'add', msg: '' }; render(); } }, icon('plus'), 'Freund'),

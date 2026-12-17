@@ -80,5 +80,38 @@ service cloud.firestore {
         && request.resource.data.data is string && request.resource.data.data.size() < 60000;
       allow delete: if false;
     }
+
+    // Feedback (Bug-Reports, Vorschläge): angemeldete Nutzer dürfen senden; lesen/löschen nur Admins (Dokument admins/<uid>)
+    function isAdmin() { return request.auth != null && exists(/databases/$(database)/documents/admins/$(request.auth.uid)); }
+    match /admins/{uid} {
+      allow read: if request.auth != null && request.auth.uid == uid;
+    }
+    match /feedback/{id} {
+      allow create: if request.auth != null
+        && request.resource.data.keys().hasOnly(['uid', 'name', 'cat', 'title', 'text', 'game', 'url', 'ua', 'scr', 'err', 't', 'media'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.cat in ['bug', 'feature', 'game', 'other']
+        && request.resource.data.name is string && request.resource.data.name.size() <= 40
+        && request.resource.data.title is string && request.resource.data.title.size() <= 80
+        && request.resource.data.text is string && request.resource.data.text.size() >= 1 && request.resource.data.text.size() <= 2000
+        && request.resource.data.game is string && request.resource.data.game.size() <= 40
+        && request.resource.data.url is string && request.resource.data.url.size() <= 300
+        && request.resource.data.ua is string && request.resource.data.ua.size() <= 300
+        && request.resource.data.scr is string && request.resource.data.scr.size() <= 30
+        && request.resource.data.err is string && request.resource.data.err.size() <= 2000
+        && request.resource.data.t is timestamp
+        && request.resource.data.media is int && request.resource.data.media >= 0 && request.resource.data.media <= 24;
+      allow read, delete: if isAdmin();
+      match /media/{n} {
+        allow create: if request.auth != null
+          && get(/databases/$(database)/documents/feedback/$(id)).data.uid == request.auth.uid
+          && request.resource.data.keys().hasOnly(['item', 'kind', 'mime', 'idx', 'n', 'data'])
+          && request.resource.data.kind in ['image', 'video']
+          && request.resource.data.mime is string && request.resource.data.mime.size() <= 40
+          && request.resource.data.item is int && request.resource.data.idx is int && request.resource.data.n is int
+          && request.resource.data.data is string && request.resource.data.data.size() <= 700000;
+        allow read, delete: if isAdmin();
+      }
+    }
   }
 }
