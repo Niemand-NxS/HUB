@@ -27,7 +27,7 @@ function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null
 var o=document.getElementById('o');
 function load(){o.className='note';o.textContent='Lade …';
  api(':runQuery',{m:'POST',b:{structuredQuery:{from:[{collectionId:'feedback'}],orderBy:[{field:{fieldPath:'t'},direction:'DESCENDING'}],limit:60}}}).then(function(r){
-  if(r.status===403){var a=A();o.textContent='';o.append(el('div',null,'Kein Zugriff. Lege in der Firebase-Konsole (Firestore) eine Sammlung '),el('code',null,'admins'),el('div',null,' mit einem Dokument an, dessen Dokument-ID deine UID ist:'),el('code',null,a&&(a.uid||a.localId)||'(UID unbekannt – im HUB anmelden)'));return}
+  if(r.status===403){var a=A();o.textContent='';o.append(el('div',null,'Kein Admin-Zugriff. Öffne in der Firebase-Konsole Firestore → hubUsers → '),el('code',null,a&&(a.uid||a.localId)||'(deine UID)'),el('div',null,' und füge das Feld '),el('code',null,'admin'),el('span',null,' (Typ boolean) mit dem Wert '),el('code',null,'true'),el('span',null,' hinzu.'));return}
   if(!r.ok)throw new Error(r.status);return r.json().then(show)}).catch(function(e){o.textContent=e.message==='login'?'Bitte zuerst im HUB anmelden (gleicher Browser).':'Fehler: '+e.message})}
 function show(a){var f=document.getElementById('f').value;o.textContent='';var n=0;
  a.filter(function(x){return x.document}).forEach(function(x){var d=x.document,id=d.name.split('/').pop(),c=g(d,'cat');if(f&&f!==c)return;n++;

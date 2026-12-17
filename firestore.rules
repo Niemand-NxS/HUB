@@ -35,8 +35,15 @@ service cloud.firestore {
     // Freunde im HUB: öffentlich nur Name, Code und Spielkennungen; Freundschaften entstehen nur über Anfragen
     match /hubUsers/{uid} {
       allow read: if request.auth != null;
-      allow create, update: if request.auth != null && request.auth.uid == uid
+      // Das Feld admin (boolean) setzt nur du selbst in der Firestore-Konsole; über die App ist es nicht änderbar
+      allow create: if request.auth != null && request.auth.uid == uid
         && request.resource.data.keys().hasOnly(['name', 'code', 'games'])
+        && (!('name' in request.resource.data) || (request.resource.data.name is string && request.resource.data.name.size() <= 16))
+        && (!('code' in request.resource.data) || (request.resource.data.code is string && request.resource.data.code.size() <= 8))
+        && (!('games' in request.resource.data) || request.resource.data.games is map);
+      allow update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['name', 'code', 'games', 'admin'])
+        && request.resource.data.get('admin', false) == resource.data.get('admin', false)
         && (!('name' in request.resource.data) || (request.resource.data.name is string && request.resource.data.name.size() <= 16))
         && (!('code' in request.resource.data) || (request.resource.data.code is string && request.resource.data.code.size() <= 8))
         && (!('games' in request.resource.data) || request.resource.data.games is map);
@@ -81,11 +88,8 @@ service cloud.firestore {
       allow delete: if false;
     }
 
-    // Feedback (Bug-Reports, Vorschläge): angemeldete Nutzer dürfen senden; lesen/löschen nur Admins (Dokument admins/<uid>)
-    function isAdmin() { return request.auth != null && exists(/databases/$(database)/documents/admins/$(request.auth.uid)); }
-    match /admins/{uid} {
-      allow read: if request.auth != null && request.auth.uid == uid;
-    }
+    // Feedback (Bug-Reports, Vorschläge): angemeldete Nutzer dürfen senden; lesen/löschen nur Admins (hubUsers/<uid>, Feld admin = true)
+    function isAdmin() { return request.auth != null && get(/databases/$(database)/documents/hubUsers/$(request.auth.uid)).data.get('admin', false) == true; }
     match /feedback/{id} {
       allow create: if request.auth != null
         && request.resource.data.keys().hasOnly(['uid', 'name', 'cat', 'title', 'text', 'game', 'url', 'ua', 'scr', 'err', 't', 'media'])

@@ -584,7 +584,7 @@
   var ERRS = [];
   addEventListener('error', function (e) { ERRS.push(String(e.message || 'Fehler').slice(0, 160) + (e.filename ? ' @' + String(e.filename).split('/').pop() + ':' + e.lineno : '')); if (ERRS.length > 6) ERRS.shift(); });
   addEventListener('unhandledrejection', function (e) { var r = e.reason; ERRS.push('Promise: ' + String(r && r.message || r).slice(0, 160)); if (ERRS.length > 6) ERRS.shift(); });
-  var fb = null, rec = null, recEl = null;
+  var fb = null, rec = null, recEl = null, isAdm;
   var MAXV = 4200000, MAXI = 3;
   function fbNew(cat) { fb = { cat: cat, title: '', text: '', media: [], busy: '', msg: '' }; view = { v: 'fbf' }; render(); }
   function fbUrl(m) { if (!m.url) m.url = URL.createObjectURL(m.blob); return m.url; }
@@ -685,6 +685,8 @@
     panel.append(header('NxS Chat', 'Feedback')); panel.append(tabsEl('f'));
     var b = h('div', { class: 'bd' }); panel.append(b);
     if (view.ok) b.append(h('div', { class: 'note', style: 'padding:10px 14px;color:var(--on)', text: view.ok }));
+    if (isAdm === undefined) fsr('hubUsers/' + me.uid).then(function (r) { return r.ok ? r.json() : null; }).then(function (d) { var was = isAdm; isAdm = !!(d && d.fields && d.fields.admin && d.fields.admin.booleanValue); if (isAdm && was === undefined && view.v === 'fb') render(); });
+    if (isAdm) b.append(h('div', { class: 'row', onclick: function () { window.open(HUB + 'feedback.html', '_blank', 'noopener'); } }, h('div', { class: 'mid' }, h('b', { text: 'Admin: Feedback ansehen' }), h('small', { text: 'Gemeldete Bugs und Vorschläge' }))));
     FBC.forEach(function (c) { b.append(h('div', { class: 'row', onclick: function () { fbNew(c.k); } }, h('div', { class: 'mid' }, h('b', { text: c.t }), h('small', { text: c.d })))); });
   }
   function renderFbForm() {
