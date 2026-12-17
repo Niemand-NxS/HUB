@@ -328,6 +328,26 @@
     document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') check(); });
     window.NXS_NET.checkUpdate = check;
   }
+  /* Anonyme Besucherzähler (Aufrufe und Besucher pro Tag und Spiel, keine Personendaten). Nur für Admins sichtbar. */
+  function track() {
+    try {
+      if (window !== window.top || localStorage.getItem('nxs_notrack')) return;
+      var game = (location.pathname.split('/').filter(Boolean)[0] || 'hub').toLowerCase().replace(/[^a-z0-9-]/g, '-').slice(0, 24) || 'hub';
+      var day = new Date().toISOString().slice(0, 10).replace(/-/g, ''), seen = {};
+      try { seen = JSON.parse(localStorage.getItem('nxs_seen') || '{}'); } catch (e) { }
+      var uniq = seen.d === day && seen.g && seen.g.indexOf(game) >= 0 ? 0 : 1;
+      if (seen.d !== day) seen = { d: day, g: [] };
+      if (uniq) seen.g.push(game);
+      try { localStorage.setItem('nxs_seen', JSON.stringify(seen)); } catch (e) { }
+      var name = 'projects/hub-infos/databases/(default)/documents/stats/' + day + '_' + game;
+      fetch('https://firestore.googleapis.com/v1/projects/hub-infos/databases/(default)/documents:commit?key=AIzaSyCiMQjFS-J8J8yQKyBiod51qoAEccQjCGM', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, keepalive: true,
+        body: JSON.stringify({ writes: [{ update: { name: name, fields: { d: { stringValue: day }, g: { stringValue: game } } }, updateMask: { fieldPaths: ['d', 'g'] },
+          updateTransforms: [{ fieldPath: 'v', increment: { integerValue: '1' } }, { fieldPath: 'u', increment: { integerValue: String(uniq) } }] }] })
+      }).catch(function () { });
+    } catch (e) { }
+  }
+  setTimeout(function () { try { if (localStorage.getItem('nxs_adm') !== '1') track(); } catch (e) { track(); } }, 1500);
   ice();   // TURN-Zugangsdaten schon beim Start holen
   watchUpdate();
 })();

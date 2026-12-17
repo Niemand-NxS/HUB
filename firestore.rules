@@ -117,5 +117,19 @@ service cloud.firestore {
         allow read, delete: if isAdmin();
       }
     }
+
+    // Besucherzähler: jeder darf pro Tag und Spiel genau um 1 hochzählen (Aufrufe v, neue Besucher u); lesen nur Admins
+    match /stats/{id} {
+      allow read: if isAdmin();
+      allow create: if request.resource.data.keys().hasOnly(['d', 'g', 'v', 'u'])
+        && request.resource.data.d is string && request.resource.data.d.size() == 8
+        && request.resource.data.g is string && request.resource.data.g.size() >= 1 && request.resource.data.g.size() <= 24
+        && id == request.resource.data.d + '_' + request.resource.data.g
+        && request.resource.data.v == 1 && request.resource.data.u in [0, 1];
+      allow update: if request.resource.data.keys().hasOnly(['d', 'g', 'v', 'u'])
+        && request.resource.data.d == resource.data.d && request.resource.data.g == resource.data.g
+        && request.resource.data.v == resource.data.v + 1
+        && request.resource.data.u in [resource.data.u, resource.data.u + 1];
+    }
   }
 }

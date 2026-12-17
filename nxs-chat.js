@@ -685,8 +685,8 @@
     panel.append(header('NxS Chat', 'Feedback')); panel.append(tabsEl('f'));
     var b = h('div', { class: 'bd' }); panel.append(b);
     if (view.ok) b.append(h('div', { class: 'note', style: 'padding:10px 14px;color:var(--on)', text: view.ok }));
-    if (isAdm === undefined) fsr('hubUsers/' + me.uid).then(function (r) { return r.ok ? r.json() : null; }).then(function (d) { var was = isAdm; isAdm = !!(d && d.fields && d.fields.admin && d.fields.admin.booleanValue); if (isAdm && was === undefined && view.v === 'fb') render(); });
-    if (isAdm) b.append(h('div', { class: 'row', onclick: function () { window.open(HUB + 'feedback.html', '_blank', 'noopener'); } }, h('div', { class: 'mid' }, h('b', { text: 'Admin: Feedback ansehen' }), h('small', { text: 'Gemeldete Bugs und Vorschläge' }))));
+    if (isAdm === undefined) fsr('hubUsers/' + me.uid).then(function (r) { return r.ok ? r.json() : null; }).then(function (d) { var was = isAdm; isAdm = !!(d && d.fields && d.fields.admin && d.fields.admin.booleanValue); try { if (isAdm) LS.setItem('nxs_adm', '1'); else LS.removeItem('nxs_adm'); } catch (e) { } if (isAdm && was === undefined && view.v === 'fb') render(); });
+    if (isAdm) b.append(h('div', { class: 'row', onclick: function () { window.open(HUB + 'feedback.html', '_blank', 'noopener'); } }, h('div', { class: 'mid' }, h('b', { text: 'Admin: Feedback und Traffic' }), h('small', { text: 'Bugs, Vorschläge, Besucherzahlen' }))));
     FBC.forEach(function (c) { b.append(h('div', { class: 'row', onclick: function () { fbNew(c.k); } }, h('div', { class: 'mid' }, h('b', { text: c.t }), h('small', { text: c.d })))); });
   }
   function renderFbForm() {
