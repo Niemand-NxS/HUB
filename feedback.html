@@ -57,7 +57,7 @@ function traffic(){o.className='note';o.textContent='Lade …';
  api(':runQuery',{m:'POST',b:{structuredQuery:{from:[{collectionId:'stats'}],where:{fieldFilter:{field:{fieldPath:'d'},op:'GREATER_THAN_OR_EQUAL',value:{stringValue:from}}},limit:2000}}}).then(function(r){
   if(r.status===403){o.textContent='Kein Admin-Zugriff (hubUsers/<uid>: admin = true).';return}
   if(!r.ok)throw new Error(r.status);return r.json().then(showT)}).catch(function(e){o.textContent=e.message==='login'?'Bitte zuerst im HUB anmelden (gleicher Browser).':'Fehler: '+e.message})}
-function showT(a){var rows=a.filter(function(x){return x.document}).map(function(x){var d=x.document;return{d:g(d,'d'),g:g(d,'g'),v:+g(d,'v')||0,u:+g(d,'u')||0}});
+function showT(a){var rows=a.filter(function(x){return x.document}).map(function(x){var d=x.document,r={d:g(d,'d'),g:g(d,'g')};Object.keys(d.fields||{}).forEach(function(k){if(k!=='d'&&k!=='g')r[k]=+g(d,k)||0});r.v=r.v||0;r.u=r.u||0;return r});
  var day=function(n){return new Date(Date.now()-n*864e5).toISOString().slice(0,10).replace(/-/g,'')},t=day(0),w=day(6);
  var sum=function(f){return rows.filter(f).reduce(function(s,r){s.v+=r.v;s.u+=r.u;return s},{v:0,u:0})};
  var T=sum(function(r){return r.d===t}),W=sum(function(r){return r.d>=w}),M=sum(function(){return true});
@@ -71,6 +71,20 @@ function showT(a){var rows=a.filter(function(x){return x.document}).map(function
  var by={};rows.forEach(function(r){var e=by[r.g]=by[r.g]||{t:0,w:0,m:0,u:0};if(r.d===t)e.t+=r.v;if(r.d>=w)e.w+=r.v;e.m+=r.v;e.u+=r.u});
  var tb=el('table');tb.innerHTML='<tr><th>Seite</th><th>Heute</th><th>7 Tage</th><th>30 Tage</th><th>Besucher</th></tr>';
  Object.keys(by).sort(function(a,b){return by[b].m-by[a].m}).forEach(function(n){var e=by[n],tr=el('tr');[n,e.t,e.w,e.m,e.u].forEach(function(x){tr.append(el('td',null,x))});tb.append(tr)});
- o.append(tb);o.append(el('div','note','Besucher = pro Browser einmal pro Tag und Seite; „Aufrufe“ zählt jeden Seitenaufruf. Eigene Aufrufe als Admin werden nicht gezählt.'))}
+ o.append(tb);
+ var tot=function(k){return rows.reduce(function(s,r){return s+(r[k]||0)},0)};
+ var grp=function(title,items){var sm=items.reduce(function(s,i){return s+tot(i[0])},0),bx=el('div','it');bx.append(el('b',null,title));items.forEach(function(i){var n=tot(i[0]),pc=sm?Math.round(n/sm*100):0,r=el('div');r.style.cssText='display:flex;gap:8px;align-items:center;margin-top:4px;font-size:13px';var l=el('span',null,i[1]);l.style.width='110px';var bar=el('div');bar.style.cssText='height:8px;border-radius:4px;background:var(--acc);width:'+Math.max(pc*1.6,2)+'px';r.append(l,bar,el('span',null,n+' ('+pc+'%)'));bx.append(r)});o.append(bx)};
+ grp('Geräte',[['mob','Handy/Tablet'],['dsk','Computer']]);
+ grp('Besucher',[['new','Neu'],['ret','Wiederkehrend'],['lg','davon angemeldet']]);
+ grp('Herkunft',[['rf_dir','Direkt'],['rf_hub','Über den HUB'],['rf_ext','Andere Seite']]);
+ grp('Browser',[['b_chrome','Chrome/Edge'],['b_safari','Safari'],['b_firefox','Firefox'],['b_other','Andere']]);
+ grp('System',[['o_win','Windows'],['o_mac','Mac'],['o_android','Android'],['o_ios','iOS'],['o_linux','Linux'],['o_other','Andere']]);
+ grp('Sprache',[['l_de','Deutsch'],['l_en','Englisch'],['l_ot','Andere']]);
+ var hrs=[];for(var h=0;h<24;h++)hrs.push(tot('h'+(h<10?'0':'')+h));var hm=Math.max.apply(null,hrs.concat(1)),hs=document.createElementNS(ns,'svg');hs.setAttribute('class','ch');hs.setAttribute('viewBox','0 0 240 100');hs.setAttribute('preserveAspectRatio','none');
+ hrs.forEach(function(v,i){var r=document.createElementNS(ns,'rect'),hh=v/hm*96,tt=document.createElementNS(ns,'title');r.setAttribute('x',i*10+1);r.setAttribute('y',100-hh);r.setAttribute('width',8);r.setAttribute('height',hh);tt.textContent=i+' Uhr (UTC): '+v+' Aufrufe';r.append(tt);hs.append(r)});
+ o.append(el('div','note','Aufrufe nach Uhrzeit (UTC, 0–23 Uhr)'),hs);
+ var act=tot('t'),ev=el('div','it');ev.append(el('b',null,'Aktivität (30 Tage)'));
+ [['Aktive Zeit',Math.round(act/60)+' Minuten'+(M.u?' (ca. '+(act/60/M.u).toFixed(1)+' Min. pro Besucher)':'')],['Chat geöffnet',tot('ev_chat')],['Nachrichten gesendet',tot('ev_msg')],['Sprach-Anrufe',tot('ev_call')],['Text-Anrufe',tot('ev_tcall')],['Feedback gesendet',tot('ev_fb')],['Seiten mit Fehlern',tot('err')]].forEach(function(p){var r=el('div',null,p[0]+': '+p[1]);r.style.marginTop='3px';ev.append(r)});o.append(ev);
+ o.append(el('div','note','Besucher = pro Browser einmal pro Tag und Seite; „Aufrufe“ zählt jeden Seitenaufruf. Eigene Aufrufe als Admin werden nicht gezählt.'))}
 
 </script></body></html>

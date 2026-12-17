@@ -121,12 +121,12 @@ service cloud.firestore {
     // Besucherzähler: jeder darf Zähler pro Tag und Spiel hochzählen (Aufrufe v und Besucher u nur um höchstens 1 je Schritt); lesen nur Admins
     match /stats/{id} {
       allow read: if isAdmin();
-      allow create: if request.resource.data.keys().hasOnly(['d', 'g', 'v', 'u', 't', 'new', 'ret', 'mob', 'dsk', 'lg', 'err', 'rf_ext', 'rf_dir', 'rf_hub', 'l_de', 'l_en', 'l_ot', 'b_chrome', 'b_safari', 'b_firefox', 'b_other', 'o_win', 'o_mac', 'o_android', 'o_ios', 'o_linux', 'o_other', 'ev_chat', 'ev_msg', 'ev_call', 'ev_fb', 'ev_game', 'h00', 'h01', 'h02', 'h03', 'h04', 'h05', 'h06', 'h07', 'h08', 'h09', 'h10', 'h11', 'h12', 'h13', 'h14', 'h15', 'h16', 'h17', 'h18', 'h19', 'h20', 'h21', 'h22', 'h23'])
+      allow create: if request.resource.data.keys().hasOnly(['d', 'g', 'v', 'u', 't', 'new', 'ret', 'mob', 'dsk', 'lg', 'err', 'rf_ext', 'rf_dir', 'rf_hub', 'l_de', 'l_en', 'l_ot', 'b_chrome', 'b_safari', 'b_firefox', 'b_other', 'o_win', 'o_mac', 'o_android', 'o_ios', 'o_linux', 'o_other', 'ev_chat', 'ev_msg', 'ev_call', 'ev_tcall', 'ev_fb', 'ev_game', 'h00', 'h01', 'h02', 'h03', 'h04', 'h05', 'h06', 'h07', 'h08', 'h09', 'h10', 'h11', 'h12', 'h13', 'h14', 'h15', 'h16', 'h17', 'h18', 'h19', 'h20', 'h21', 'h22', 'h23'])
         && request.resource.data.d is string && request.resource.data.d.size() == 8
         && request.resource.data.g is string && request.resource.data.g.size() >= 1 && request.resource.data.g.size() <= 24
         && id == request.resource.data.d + '_' + request.resource.data.g
         && request.resource.data.get('v', 0) <= 1 && request.resource.data.get('u', 0) <= 1;
-      allow update: if request.resource.data.keys().hasOnly(['d', 'g', 'v', 'u', 't', 'new', 'ret', 'mob', 'dsk', 'lg', 'err', 'rf_ext', 'rf_dir', 'rf_hub', 'l_de', 'l_en', 'l_ot', 'b_chrome', 'b_safari', 'b_firefox', 'b_other', 'o_win', 'o_mac', 'o_android', 'o_ios', 'o_linux', 'o_other', 'ev_chat', 'ev_msg', 'ev_call', 'ev_fb', 'ev_game', 'h00', 'h01', 'h02', 'h03', 'h04', 'h05', 'h06', 'h07', 'h08', 'h09', 'h10', 'h11', 'h12', 'h13', 'h14', 'h15', 'h16', 'h17', 'h18', 'h19', 'h20', 'h21', 'h22', 'h23'])
+      allow update: if request.resource.data.keys().hasOnly(['d', 'g', 'v', 'u', 't', 'new', 'ret', 'mob', 'dsk', 'lg', 'err', 'rf_ext', 'rf_dir', 'rf_hub', 'l_de', 'l_en', 'l_ot', 'b_chrome', 'b_safari', 'b_firefox', 'b_other', 'o_win', 'o_mac', 'o_android', 'o_ios', 'o_linux', 'o_other', 'ev_chat', 'ev_msg', 'ev_call', 'ev_tcall', 'ev_fb', 'ev_game', 'h00', 'h01', 'h02', 'h03', 'h04', 'h05', 'h06', 'h07', 'h08', 'h09', 'h10', 'h11', 'h12', 'h13', 'h14', 'h15', 'h16', 'h17', 'h18', 'h19', 'h20', 'h21', 'h22', 'h23'])
         && request.resource.data.d == resource.data.d && request.resource.data.g == resource.data.g
         && request.resource.data.get('v', 0) - resource.data.get('v', 0) <= 1
         && request.resource.data.get('u', 0) - resource.data.get('u', 0) <= 1;

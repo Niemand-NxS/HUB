@@ -43,6 +43,7 @@
     micoff: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M4 4l16 16"/>',
     back: '<path d="M15 5l-7 7 7 7"/>',
     x: '<path d="M6 6l12 12M18 6 6 18"/>',
+    cc: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 10h4M13 10h4M7 14h2M11 14h6"/>',
     send: '<path d="M4 12 20 4l-4 16-4-6z"/>',
     plus: '<path d="M12 5v14M5 12h14"/>'
   };
@@ -249,7 +250,8 @@
     } else if (k === 'gleave') {
       if (DB.g[o.g] && isMemberOf(o.g, from)) { DB.g[o.g].mem = DB.g[o.g].mem.filter(function (m) { return m.u !== from; }); save(); render(); }
     } else if (fr && call && call.fid === from) {
-      if (k === 'sig') onSig(from, o);
+      if (k === 'cap') onCap(o);
+      else if (k === 'sig') onSig(from, o);
       else if (k === 'callok') onCallOk(from);
       else if (k === 'callno') { if (call.state !== 'on') endCall(o.b ? 'Besetzt' : 'Abgelehnt'); }
       else if (k === 'bye') endCall('Aufgelegt');
@@ -310,6 +312,45 @@
     }
   }
   function onPresence(u) { renderBtn(); if (open) render(); }
+
+  /* ---------- Text-Anruf: Gesprochenes wird in Text umgewandelt und beim anderen angezeigt ---------- */
+  var SR = window.SpeechRecognition || window.webkitSpeechRecognition, recog = null, capQ = 0, capT = 0;
+  function capAdd(me_, x, fin, q) {
+    if (!call) return; var L = call.cap || (call.cap = []), last = null;
+    for (var i = L.length - 1; i >= 0 && i > L.length - 6; i--) if (L[i].me === me_) { if (!L[i].fin) last = L[i]; break; }
+    if (last) { last.x = x; last.fin = fin; } else L.push({ me: me_, x: x, fin: fin });
+    if (L.length > 60) L.shift();
+    if (open) render();
+  }
+  function onCap(o) {
+    var x = String(o.x || '').slice(0, 300); if (!x) return;
+    capAdd(false, x, !!o.fin);
+  }
+  function sendCap(x, fin) { if (call && call.fid) pub(call.fid, { k: 'cap', x: x, fin: fin ? 1 : 0 }); }
+  function startSpeech() {
+    if (!call || !call.txt || call.muted || recog) return;
+    if (!SR) { if (!call.noSR) { call.noSR = 1; flash('Dein Browser kann Sprache nicht in Text umwandeln – du siehst nur, was der andere sagt.'); } return; }
+    var r = new SR(); recog = r; r.lang = navigator.language || 'de-DE'; r.continuous = true; r.interimResults = true;
+    r.onresult = function (e) {
+      var txt = '', fin = false;
+      for (var i = e.resultIndex; i < e.results.length; i++) { txt += e.results[i][0].transcript; if (e.results[i].isFinal) fin = true; }
+      txt = txt.trim(); if (!txt) return;
+      capAdd(true, txt, fin);
+      if (fin) { clearTimeout(capT); capT = 0; sendCap(txt, true); }
+      else if (!capT) capT = setTimeout(function () { capT = 0; sendCap(txt, false); }, 350);
+    };
+    r.onerror = function (e) { if (e.error === 'not-allowed' || e.error === 'service-not-allowed') { stopSpeech(); if (call) { call.muted = true; render(); } flash('Mikrofon nicht erlaubt'); } };
+    r.onend = function () { if (recog === r) { recog = null; if (call && call.txt && !call.muted && call.state === 'on') setTimeout(startSpeech, 250); } };
+    try { r.start(); } catch (e) { recog = null; }
+  }
+  function stopSpeech() { var r = recog; recog = null; clearTimeout(capT); capT = 0; if (r) { try { r.onend = null; r.stop(); } catch (e) { } } }
+  function capEl() {
+    var el = h('div', { class: 'cap' }), L = call.cap || [];
+    if (!L.length) el.append(h('div', { class: 'note', text: SR ? 'Sprich einfach – dein Text erscheint hier und beim anderen. (Die Spracherkennung läuft über den Dienst deines Browsers.)' : 'Hier erscheint, was der andere sagt.' }));
+    L.forEach(function (l) { el.append(h('div', { class: 'cl' + (l.me ? ' me' : '') + (l.fin ? '' : ' live') }, h('b', { text: l.me ? 'Du' : nameOf(call.fid) }), h('span', { text: l.x }))); });
+    setTimeout(function () { el.scrollTop = el.scrollHeight; }, 0);
+    return el;
+  }
 
   /* ---------- WebRTC ---------- */
   function peer(fid) {
@@ -382,13 +423,13 @@
       s.getTracks().forEach(function (t) { if (!P.pc.getSenders().some(function (x) { return x.track === t; })) P.pc.addTrack(t, s); });
     });
   }
-  function startCall(fid) {
+  function startCall(fid, txt) {
     if (call) return;
     unlockAudio();
     if (!online(fid)) { flash('Der Freund ist nicht online.'); return; }
-    if (!window.RTCPeerConnection) { flash('Dein Browser unterstützt keine Anrufe.'); return; }
-    cnt('ev_call'); call = { fid: fid, state: 'out', t0: 0, muted: false };
-    pub(fid, { k: 'call' });
+    if (!txt && !window.RTCPeerConnection) { flash('Dein Browser unterstützt keine Anrufe.'); return; }
+    cnt(txt ? 'ev_tcall' : 'ev_call'); call = { fid: fid, state: 'out', t0: 0, muted: false, txt: !!txt };
+    pub(fid, txt ? { k: 'call', t: 1 } : { k: 'call' });
     clearTimeout(ringT); ringT = setTimeout(function () { if (call && call.state === 'out') { pub(fid, { k: 'bye' }); endCall('Keine Antwort', true); } }, 40000);
     render(); renderBtn();
   }
@@ -402,11 +443,12 @@
     }
     if (o.r) { var s = jp(SS.getItem('nxs_call') || 'null', null); if (s && s.fid === from && now() - s.t < 30000) { call = { fid: from, state: 'on', t0: s.t0 || now(), muted: false }; acceptNow(from); return; } return; }
     if (document.visibilityState !== 'visible') return;
-    call = { fid: from, state: 'in', t0: 0, muted: false };
+    call = { fid: from, state: 'in', t0: 0, muted: false, txt: !!o.t };
     ringStart(); clearTimeout(ringT); ringT = setTimeout(function () { if (call && call.state === 'in') endCall('Verpasst', false); }, 40000);
     render(); renderBtn();
   }
   function acceptNow(fid) {
+    if (call && call.txt) { call.conn = true; startSpeech(); pub(fid, { k: 'callok', t: 1 }); render(); renderBtn(); return; }
     attachMic(fid).then(function () { pub(fid, { k: 'callok' }); render(); renderBtn(); }).catch(function () { pub(fid, { k: 'callno' }); endCall('Mikrofon nicht erlaubt', false); });
   }
   function acceptCall() { if (!call || call.state !== 'in') return; unlockAudio(); ringStop(); clearTimeout(ringT); call.state = 'on'; call.t0 = now(); acceptNow(call.fid); render(); renderBtn(); }
@@ -414,6 +456,7 @@
   function onCallOk(fid) {
     if (!call || call.fid !== fid) return;
     clearTimeout(ringT); call.state = 'on'; call.lost = 0; call.t0 = call.t0 || now();
+    if (call.txt) { call.conn = true; startSpeech(); render(); renderBtn(); return; }
     attachMic(fid).then(function () { render(); renderBtn(); }).catch(function () { pub(fid, { k: 'bye' }); endCall('Mikrofon nicht erlaubt', false); });
   }
   function lostCall() {
@@ -424,7 +467,7 @@
   function endCall(msg, remote) {
     if (!call) return;
     var fid = call.fid, P = peers[fid];
-    ringStop(); clearTimeout(ringT);
+    ringStop(); clearTimeout(ringT); stopSpeech();
     if (call.stream) call.stream.getTracks().forEach(function (t) { t.stop(); });
     if (P) { try { P.pc.getSenders().forEach(function (s) { if (s.track) P.pc.removeTrack(s); }); } catch (e) { } if (P.audio) P.audio.srcObject = null; }
     SS.removeItem('nxs_call');
@@ -432,7 +475,7 @@
     if (msg) flash(msg + (msg === 'Aufgelegt' ? '' : ''));
     render(); renderBtn();
   }
-  function toggleMute() { if (!call || !call.stream) return; call.muted = !call.muted; call.stream.getAudioTracks().forEach(function (t) { t.enabled = !call.muted; }); render(); }
+  function toggleMute() { if (call && call.txt) { call.muted = !call.muted; if (call.muted) stopSpeech(); else startSpeech(); render(); return; } if (!call || !call.stream) return; call.muted = !call.muted; call.stream.getAudioTracks().forEach(function (t) { t.enabled = !call.muted; }); render(); }
   function resumeCall() {
     if (call) return;
     var s = jp(SS.getItem('nxs_call') || 'null', null);
@@ -442,7 +485,7 @@
     clearTimeout(ringT); ringT = setTimeout(function () { if (call && call.state === 'out') endCall('Anruf beendet', false); }, 15000);
     render(); renderBtn();
   }
-  function callBeat() { if (call && call.state === 'on') { try { SS.setItem('nxs_call', JSON.stringify({ fid: call.fid, t: now(), t0: call.t0 })); } catch (e) { } } if (call) tickCall(); }
+  function callBeat() { if (call && call.state === 'on' && !call.txt) { try { SS.setItem('nxs_call', JSON.stringify({ fid: call.fid, t: now(), t0: call.t0 })); } catch (e) { } } if (call) tickCall(); }
 
   /* ---------- Oberfläche (Shadow DOM) ---------- */
   var host, root, btn, badge, panel, toastEl, bar, posS = jp(LS.getItem('nxs_chat_pos') || 'null', null) || { s: 'r', y: 0.55 };
@@ -473,7 +516,8 @@
     '.fld{padding:10px 12px;display:flex;flex-direction:column;gap:8px}.fld input[type=text]{background:var(--soft);border:1px solid var(--soft);border-radius:8px;color:var(--fg);padding:8px 10px;font-size:16px}.chk{display:flex;gap:8px;align-items:center;padding:4px 0}' +
     '#t{position:fixed;max-width:240px;background:var(--bg);color:var(--fg);border:1px solid var(--soft);border-radius:10px;padding:7px 10px;font-size:13px;box-shadow:0 4px 16px rgba(0,0,0,.45);display:none;cursor:pointer;z-index:3}#t b{display:block;font-size:12px;color:var(--mute)}#t span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
     '#cb{position:fixed;background:var(--bg);color:var(--fg);border:1px solid var(--on);border-radius:20px;padding:4px 6px 4px 12px;font-size:13px;display:none;align-items:center;gap:6px;box-shadow:0 4px 16px rgba(0,0,0,.45);z-index:3}#cb.in2{border-color:var(--c1)}#cb button{padding:6px 10px;border-radius:16px}' +
-    '.tabs button.a{color:var(--fg)}.atts{display:flex;gap:6px;flex-wrap:wrap}.atts button{border:1px solid var(--soft);padding:7px 10px}.fld textarea{background:var(--soft);border:1px solid var(--soft);border-radius:8px;color:var(--fg);padding:8px 10px;font-size:16px;resize:vertical;min-height:90px}.thumbs{display:flex;gap:6px;flex-wrap:wrap}.th{position:relative;width:82px;height:62px;border-radius:8px;overflow:hidden;background:var(--soft)}.th img,.th video{width:100%;height:100%;object-fit:cover}.th button{position:absolute;top:2px;right:2px;width:20px;height:20px;padding:0;border-radius:50%;background:var(--bg);justify-content:center}.th button svg{width:12px;height:12px}#rc{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);background:var(--bg);color:var(--fg);border:1px solid var(--c2);border-radius:20px;padding:4px 6px 4px 12px;display:flex;align-items:center;gap:8px;font-size:13px;box-shadow:0 4px 16px rgba(0,0,0,.45);z-index:3}#rc i{width:9px;height:9px;border-radius:50%;background:#d33}#rc button{padding:6px 10px;border-radius:16px;background:var(--fg);color:var(--bg)}';
+    '.tabs button.a{color:var(--fg)}.atts{display:flex;gap:6px;flex-wrap:wrap}.atts button{border:1px solid var(--soft);padding:7px 10px}.fld textarea{background:var(--soft);border:1px solid var(--soft);border-radius:8px;color:var(--fg);padding:8px 10px;font-size:16px;resize:vertical;min-height:90px}.thumbs{display:flex;gap:6px;flex-wrap:wrap}.th{position:relative;width:82px;height:62px;border-radius:8px;overflow:hidden;background:var(--soft)}.th img,.th video{width:100%;height:100%;object-fit:cover}.th button{position:absolute;top:2px;right:2px;width:20px;height:20px;padding:0;border-radius:50%;background:var(--bg);justify-content:center}.th button svg{width:12px;height:12px}#rc{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);background:var(--bg);color:var(--fg);border:1px solid var(--c2);border-radius:20px;padding:4px 6px 4px 12px;display:flex;align-items:center;gap:8px;font-size:13px;box-shadow:0 4px 16px rgba(0,0,0,.45);z-index:3}#rc i{width:9px;height:9px;border-radius:50%;background:#d33}#rc button{padding:6px 10px;border-radius:16px;background:var(--fg);color:var(--bg)}' +
+    '.cbs{display:flex;gap:2px}.cap{flex:none;height:150px;overflow:auto;padding:8px 12px;border-bottom:1px solid var(--soft);display:flex;flex-direction:column;gap:5px}.cl{font-size:14px;line-height:1.35}.cl b{font-size:11px;color:var(--mute);display:block}.cl.me{text-align:right}.cl.live span{opacity:.55}';
 
   function mount() {
     if (!document.querySelector('link[href*="family=Barlow"]')) { var fl = document.createElement('link'); fl.rel = 'stylesheet'; fl.href = 'https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@700&display=swap'; document.head.appendChild(fl); }
@@ -545,7 +589,7 @@
   function reqCount() { return reqs.length; }
   function callInfo() {
     var nm = nameOf(call.fid);
-    var st = call.state === 'in' ? nm + ' ruft an' : call.state === 'out' ? 'Rufe ' + nm + ' …' : nm + (call.lost ? ' · Verbindung …' : !call.conn ? ' · verbinde …' : ' · ' + fmt(call.t0 ? now() - call.t0 : 0));
+    var st = call.state === 'in' ? nm + (call.txt ? ' ruft per Text an' : ' ruft an') : call.state === 'out' ? 'Rufe ' + nm + ' …' : nm + (call.txt ? ' · Text · ' + fmt(call.t0 ? now() - call.t0 : 0) : call.lost ? ' · Verbindung …' : !call.conn ? ' · verbinde …' : ' · ' + fmt(call.t0 ? now() - call.t0 : 0));
     var acts = [];
     if (call.state === 'in') acts.push(h('button', { class: 'go', onclick: acceptCall }, icon('phone'), 'Annehmen'), h('button', { class: 'red', onclick: declineCall, title: 'Ablehnen' }, icon('hang')));
     else { if (call.state === 'on') acts.push(h('button', { onclick: toggleMute, title: 'Stumm' }, icon(call.muted ? 'micoff' : 'mic'))); acts.push(h('button', { class: 'red', onclick: hangup, title: 'Auflegen' }, icon('hang'))); }
@@ -759,7 +803,7 @@
     if (view.v === 'newg') return renderNewG();
     if (view.v === 'add') return renderAdd(val, hadFocus);
     panel.append(header('NxS Chat', mqttOk ? 'verbunden' : 'verbinde …'), tabsEl('c'));
-    if (call) panel.append(callBanner());
+    if (call) { panel.append(callBanner()); if (call.txt && call.state === 'on') panel.append(capEl()); }
     panel.append(h('div', { class: 'tools' },
       h('button', { onclick: function () { view = { v: 'add', msg: '' }; render(); } }, icon('plus'), 'Freund'),
       h('button', { onclick: function () { view = { v: 'newg', sel: {} }; render(); } }, icon('plus'), 'Gruppe')));
@@ -779,7 +823,8 @@
     ids.forEach(function (u) {
       var un = unread(u), on = online(u);
       b.append(h('div', { class: 'row', onclick: function () { view = { v: 'conv', k: u }; markRead(u); render(); } }, av(u), h('div', { class: 'mid' }, h('b', { text: nameOf(u) }), h('small', { text: lastText(u) || (on ? 'online' + (pres[u].g ? ' in ' + pres[u].g : '') : 'offline') })), lastTs(u) ? h('span', { class: 'tm', text: fmtList(lastTs(u)) }) : null, un ? h('span', { class: 'ub', text: un }) : null,
-        h('button', { title: 'Anrufen', style: on && !call ? '' : 'opacity:.35', onclick: function (e) { e.stopPropagation(); startCall(u); } }, icon('phone'))));
+        h('button', { title: 'Anrufen', style: on && !call ? '' : 'opacity:.35', onclick: function (e) { e.stopPropagation(); startCall(u); } }, icon('phone')),
+        h('button', { title: 'Text-Anruf (Sprache wird in Text umgewandelt)', style: on && !call ? '' : 'opacity:.35', onclick: function (e) { e.stopPropagation(); startCall(u, true); } }, icon('cc'))));
     });
     if (top) b.scrollTop = top;
   }
@@ -796,9 +841,9 @@
     var k = view.k, isG = k.indexOf('g:') === 0, g = isG ? k.slice(2) : null;
     var title = isG ? (DB.g[g] ? DB.g[g].name : 'Gruppe') : nameOf(k);
     var sub = isG ? (DB.g[g] ? DB.g[g].mem.map(function (m) { return m.n; }).join(', ') : '') : (online(k) ? 'online' + (pres[k].g ? ' in ' + pres[k].g : '') : 'offline');
-    var right = isG ? h('button', { onclick: function () { leaveG(g); }, title: 'Gruppe verlassen' }, 'Verlassen') : h('button', { onclick: function () { startCall(k); }, title: 'Anrufen', style: online(k) && !call ? '' : 'opacity:.35' }, icon('phone'));
+    var right = isG ? h('button', { onclick: function () { leaveG(g); }, title: 'Gruppe verlassen' }, 'Verlassen') : h('span', { class: 'cbs' }, h('button', { onclick: function () { startCall(k, true); }, title: 'Text-Anruf', style: online(k) && !call ? '' : 'opacity:.35' }, icon('cc')), h('button', { onclick: function () { startCall(k); }, title: 'Anrufen', style: online(k) && !call ? '' : 'opacity:.35' }, icon('phone')));
     panel.append(header(title, sub, h('button', { onclick: toList, 'aria-label': 'Zurück' }, icon('back')), right));
-    if (call) panel.append(callBanner());
+    if (call) { panel.append(callBanner()); if (call.txt && call.state === 'on') panel.append(capEl()); }
     var b = h('div', { class: 'bd' }), list = h('div', { class: 'msgs' });
     var c = conv(k);
     if (!c.m.length) list.append(h('div', { class: 'empty', text: 'Noch keine Nachrichten.' }));
