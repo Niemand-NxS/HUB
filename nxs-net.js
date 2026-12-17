@@ -376,6 +376,39 @@
     } catch (e) { }
   }
   window.NXS_NET.count = count;
+  /* Wartung/Offline: Admin kann ein Spiel im HUB sperren (hubGames/<spiel>.status) */
+  function gate() {
+    try {
+      if (window !== window.top || GAMEID === 'hub') return;
+      var ck = 'nxs_gate_' + GAMEID, c = null; try { c = JSON.parse(sessionStorage.getItem(ck) || 'null'); } catch (e) { }
+      var show = function (o) {
+        if (!o || (o.status !== 'maintenance' && o.status !== 'offline')) return;
+        var adm = false; try { adm = localStorage.getItem('nxs_adm') === '1'; } catch (e) { }
+        var off = o.status === 'offline', t = off ? 'Offline' : 'Wartung';
+        var msg = o.note || (off ? 'Dieses Spiel ist im Moment nicht verfügbar.' : 'Dieses Spiel wird gerade repariert und ist gleich wieder da.');
+        var b = document.createElement('div');
+        if (adm) { b.style.cssText = 'position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:2147483600;background:#c8a27b;color:#121315;font:600 13px system-ui,sans-serif;padding:6px 14px;border-radius:999px'; b.textContent = t + ' (nur du als Admin kannst spielen)'; }
+        else {
+          b.style.cssText = 'position:fixed;inset:0;z-index:2147483600;background:#121315;color:#efeeeb;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center;font:16px/1.5 system-ui,sans-serif';
+          var h = document.createElement('div'); h.style.cssText = 'font-size:34px;font-weight:700'; h.textContent = t;
+          var p = document.createElement('div'); p.style.cssText = 'max-width:34ch;opacity:.8'; p.textContent = msg;
+          var a = document.createElement('a'); a.href = 'https://niemand-nxs.github.io/HUB/'; a.textContent = 'Zurück zum HUB'; a.style.cssText = 'margin-top:8px;background:#efeeeb;color:#121315;padding:10px 22px;border-radius:999px;text-decoration:none;font-weight:600';
+          b.append(h, p, a);
+        }
+        var add = function () { (document.body || document.documentElement).appendChild(b); };
+        if (document.body) add(); else document.addEventListener('DOMContentLoaded', add);
+      };
+      if (c && now2() - c.t < 60000) return show(c.o);
+      fetch('https://firestore.googleapis.com/v1/projects/hub-infos/databases/(default)/documents/hubGames/' + encodeURIComponent(GAMEID) + '?key=AIzaSyCiMQjFS-J8J8yQKyBiod51qoAEccQjCGM')
+        .then(function (r) { return r.ok ? r.json() : {}; }).then(function (j) {
+          var f = j.fields || {}, o = { status: f.status && f.status.stringValue || '', note: f.note && f.note.stringValue || '' };
+          try { sessionStorage.setItem(ck, JSON.stringify({ t: now2(), o: o })); } catch (e) { }
+          show(o);
+        }).catch(function () { });
+    } catch (e) { }
+  }
+  function now2() { return Date.now(); }
+  gate();
   setTimeout(function () { try { if (!noTrack()) track(); } catch (e) { } }, 1500);
   ice();   // TURN-Zugangsdaten schon beim Start holen
   watchUpdate();

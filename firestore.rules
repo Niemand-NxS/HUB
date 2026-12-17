@@ -145,5 +145,15 @@ service cloud.firestore {
         && (exists(/databases/$(database)/documents/hubUsers/$(request.auth.uid)/friends/$(to))
             || exists(/databases/$(database)/documents/hubUsers/$(to)/friends/$(request.auth.uid)));
     }
+
+    // HUB-Steuerung durch Admins: Spiele (Titel, Texte, Tags, Status, ...) und Konfiguration (Reihenfolge, Empfohlen); lesen darf jeder
+    match /hubGames/{id} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+    match /hubConfig/{id} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
   }
 }
