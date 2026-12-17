@@ -24,6 +24,7 @@
   })();
 
   /* ---------- Hilfsfunktionen ---------- */
+  function cnt(k) { try { if (NET.count) NET.count(k); } catch (e) { } }
   function jp(s, d) { try { return JSON.parse(s); } catch (e) { return d; } }
   function rid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
   function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
@@ -148,10 +149,22 @@
     obj.f = me.uid; obj.n = me.name;
     try { client.publish(T + 'u/' + to, JSON.stringify(obj), { qos: 0 }); return true; } catch (e) { return false; }
   }
-  function post(to, id, obj, cb) { // Nachrichten: QoS 1 + gespeichert, bis der Empfänger sie abholt; cb(ok) kommt, wenn der Broker sie angenommen hat
-    if (!client || !mqttOk) return false;
+  var PERSIST = { msg: 1, ack: 1, read: 1, ginv: 1, gleave: 1 }, fsSent = {};
+  function mailPost(to, id, obj, cb) {   // Briefkasten im Firestore: bleibt liegen, bis der Empfänger ihn abholt
+    var key = to + '/' + id; if (obj.k === 'msg' && fsSent[key]) { if (cb) cb(true); return; }
     obj.f = me.uid; obj.n = me.name;
-    try { client.publish(T + 'm/' + to + '/' + id, JSON.stringify(obj), { qos: 1, retain: true }, function (err) { if (cb) cb(!err); }); return true; } catch (e) { return false; }
+    fsr('mail/' + to + '/m/' + encodeURIComponent(id), { m: 'PATCH', b: { fields: { f: sv(me.uid), k: sv(obj.k), p: sv(JSON.stringify(obj)), ts: { timestampValue: new Date().toISOString() } } } }).then(function (r) {
+      if (r.ok) { fsSent[key] = 1; if (cb) cb(true); }
+    });
+  }
+  function post(to, id, obj, cb) { // Nachrichten: Firestore-Briefkasten und MQTT (QoS 1, gespeichert); cb(ok) kommt, sobald einer der beiden Server die Nachricht angenommen hat
+    var viaMq = false;
+    obj.f = me.uid; obj.n = me.name;
+    if (PERSIST[obj.k]) mailPost(to, (obj.k === 'msg' ? 'm_' : obj.k === 'ack' ? 'a_' : obj.k === 'read' ? 'r_' : 'x_') + id, JSON.parse(JSON.stringify(obj)), cb);
+    if (client && mqttOk) {
+      try { client.publish(T + 'm/' + to + '/' + id, JSON.stringify(obj), { qos: 1, retain: true }, function (err) { if (cb) cb(!err); }); viaMq = true; } catch (e) { }
+    }
+    return viaMq || !!PERSIST[obj.k];
   }
   function clearTopic(topic) { try { client.publish(topic, '', { qos: 1, retain: true }); } catch (e) { } }
   function subPresence() {
@@ -183,7 +196,7 @@
         if (c !== client) return;
         mqttOk = true; fails = 0; if (!NET.isRelay(curUrl)) NET.set('mq', true);
         c.subscribe(T + 'u/' + me.uid, { qos: 0 }); c.subscribe(T + 'm/' + me.uid + '/+', { qos: 1 });
-        subPresence(); beat(); resumeCall(); flushQueues(); renderBtn();
+        subPresence(); beat(); resumeCall(); flushQueues(); renderBtn(); pullMail();
       });
       c.on('message', function (topic, buf) {
         if (!buf || !buf.length) return;
@@ -212,7 +225,7 @@
     render();
     return true;
   }
-  function handle(from, o, topic) {
+  function handle(from, o, topic, viaFs) {
     if (!from || from === me.uid) { if (topic) clearTopic(topic); return; }
     var fr = !!friends[from], k = o.k;
     if (o.n) knownNames[from] = String(o.n).slice(0, 24);
@@ -223,7 +236,7 @@
         if (o.g) { if (isMemberOf(o.g, from)) key = 'g:' + o.g; } else if (fr) key = from;
         if (key) { var nm = { i: id, f: from, n: nameOf(from), ts: Math.min(+o.ts || now(), now()), x: text }; if (o.r && typeof o.r === 'object' && o.r.i) nm.r = { i: String(o.r.i).slice(0, 24), n: String(o.r.n || '').slice(0, 24), x: String(o.r.x || '').slice(0, 90) }; addMsg(key, nm, true); }
       }
-      if (key && topic) { post(from, 'a' + id + '_' + me.uid.slice(0, 6), { k: 'ack', i: id }); }
+      if (key && (topic || viaFs)) { post(from, 'a' + id + '_' + me.uid.slice(0, 6), { k: 'ack', i: id }); }
     } else if (k === 'ack') {
       markDelivered(String(o.i || ''), from);
     } else if (k === 'read') {
@@ -262,10 +275,23 @@
     if (idx < 0) return;
     for (var j = 0; j <= idx; j++) if (c.m[j].f === me.uid) setS(c.m[j], 3);
   }
+  var pulling = false, frOk = false, pullT = 0;
+  function pullMail() {   // Briefkasten leeren: Nachrichten abholen, einsortieren, vom Server löschen
+    if (!me || !frOk || pulling) return; pulling = true; pullT = now();
+    fsr('mail/' + me.uid + '/m?pageSize=100').then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+      var docs = j && j.documents || [];
+      docs.sort(function (a, b) { return String(fv(a, 'ts') || a.createTime).localeCompare(String(fv(b, 'ts') || b.createTime)); });
+      docs.forEach(function (d) {
+        var o = jp(fv(d, 'p'), null), from = fv(d, 'f');
+        if (o && o.k && from && from === o.f && now() - (+o.ts || now()) < 30 * 864e5) { try { handle(from, o, null, true); } catch (e) { } }
+      });
+      return Promise.all(docs.map(function (d) { return tok().then(function (a) { return a && fetch('https://firestore.googleapis.com/v1/' + d.name + '?key=' + K, { method: 'DELETE', headers: { Authorization: 'Bearer ' + a.idt } }).catch(function () { }); }); }));
+    }).catch(function () { }).then(function () { pulling = false; });
+  }
   var lastSend = 0;
   function sendText(k, text) {
     text = text.trim().slice(0, 1000); if (!text || now() - lastSend < 250) return; lastSend = now();
-    var m = { i: rid(), f: me.uid, n: me.name, ts: now(), x: text, s: 0 };
+    cnt('ev_msg'); var m = { i: rid(), f: me.uid, n: me.name, ts: now(), x: text, s: 0 };
     if (replyTo && replyTo.k === k) m.r = { i: replyTo.i, n: replyTo.n, x: replyTo.x };
     replyTo = null;
     addMsg(k, m, false);
@@ -361,7 +387,7 @@
     unlockAudio();
     if (!online(fid)) { flash('Der Freund ist nicht online.'); return; }
     if (!window.RTCPeerConnection) { flash('Dein Browser unterstützt keine Anrufe.'); return; }
-    call = { fid: fid, state: 'out', t0: 0, muted: false };
+    cnt('ev_call'); call = { fid: fid, state: 'out', t0: 0, muted: false };
     pub(fid, { k: 'call' });
     clearTimeout(ringT); ringT = setTimeout(function () { if (call && call.state === 'out') { pub(fid, { k: 'bye' }); endCall('Keine Antwort', true); } }, 40000);
     render(); renderBtn();
@@ -442,7 +468,7 @@
     '.in textarea{flex:1;min-width:0;background:var(--soft);border:1px solid var(--soft);border-radius:8px;color:var(--fg);padding:8px 12px;font:inherit;font-size:16px;line-height:1.3;outline:0;resize:none;max-height:110px;display:block}.in textarea:focus{border-color:var(--c1)}.in{align-items:flex-end}' +
     '.in{display:flex;gap:6px;padding:8px;border-top:1px solid var(--soft)}.in input{flex:1;min-width:0;background:var(--soft);border:1px solid var(--soft);border-radius:18px;color:var(--fg);padding:8px 12px;font-size:16px;outline:0}.in input:focus{border-color:var(--c1)}.in input{border-radius:8px}' +
     '.go{background:var(--fg);color:var(--bg);font-weight:600;justify-content:center;border-radius:6px}.go:hover{background:var(--fg);opacity:.85}.red{background:#b4513a;color:#fff}.red:hover{background:#c4604a}' +
-    '.cb{display:flex;align-items:center;gap:6px;padding:8px 12px;background:var(--soft)}.cb.ring{box-shadow:inset 3px 0 var(--c2)}.cb.live{box-shadow:inset 3px 0 var(--on)}.cb .mid b{font-size:15px}.tools{display:flex;gap:6px;padding:8px 10px;border-bottom:1px solid var(--soft)}.tools button{border:1px solid var(--soft)}.tk{font-size:10px;color:var(--mute);margin-left:6px}.tk.r{opacity:1;font-weight:700}.tk.w{opacity:1;color:var(--c2);font-weight:700}.stl{align-self:flex-end;font-size:11px;color:var(--mute);margin:-3px 4px 2px;text-align:right}.m.me .tk{color:var(--bg);opacity:.7}.note{font-size:12px;color:var(--mute);line-height:1.4}.empty{padding:22px 16px;text-align:center;color:var(--mute);line-height:1.5}.empty a{color:var(--c1)}' +
+    '.cb{display:flex;align-items:center;gap:6px;padding:8px 12px;background:var(--soft)}.cb.ring{box-shadow:inset 3px 0 var(--c2)}.cb.live{box-shadow:inset 3px 0 var(--on)}.cb .mid b{font-size:15px}.tools{display:flex;gap:6px;padding:8px 10px;border-bottom:1px solid var(--soft)}.tools button{border:1px solid var(--soft)}.tk{font-size:10px;color:var(--mute);margin-left:6px}.tk.r{opacity:1;font-weight:700}.tk.w{opacity:1;color:var(--c2);font-weight:700}.stl{align-self:flex-end;font-size:11px;color:var(--mute);margin:-3px 4px 2px;text-align:right}.m.me .tk{color:var(--bg);opacity:.45}.m.me .tk.r{opacity:1;font-weight:700}.m.me .tk.w{opacity:1}.note{font-size:12px;color:var(--mute);line-height:1.4}.empty{padding:22px 16px;text-align:center;color:var(--mute);line-height:1.5}.empty a{color:var(--c1)}' +
     '.call{padding:16px;text-align:center}.call h3{margin:8px 0 2px;font-size:17px}.call p{margin:0 0 14px;color:var(--mute)}.acts{display:flex;gap:10px;justify-content:center}.acts button{padding:10px 14px;border-radius:22px}' +
     '.fld{padding:10px 12px;display:flex;flex-direction:column;gap:8px}.fld input[type=text]{background:var(--soft);border:1px solid var(--soft);border-radius:8px;color:var(--fg);padding:8px 10px;font-size:16px}.chk{display:flex;gap:8px;align-items:center;padding:4px 0}' +
     '#t{position:fixed;max-width:240px;background:var(--bg);color:var(--fg);border:1px solid var(--soft);border-radius:10px;padding:7px 10px;font-size:13px;box-shadow:0 4px 16px rgba(0,0,0,.45);display:none;cursor:pointer;z-index:3}#t b{display:block;font-size:12px;color:var(--mute)}#t span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
@@ -502,7 +528,7 @@
     open = v == null ? !open : v;
     panel.classList.toggle('on', open); btn.classList.toggle('on', open);
     toastEl.style.display = 'none';
-    if (open) { place(); refreshFriends(); if (view.v === 'conv') markRead(view.k); }
+    if (open) { cnt('ev_chat'); place(); refreshFriends(); if (view.v === 'conv') markRead(view.k); }
     render(); renderBtn();
   }
   var toastT = 0;
@@ -673,7 +699,7 @@
       });
       return p;
     }).then(function () {
-      fb.media.forEach(function (m) { if (m.url) URL.revokeObjectURL(m.url); }); fb = null; view = { v: 'fb', ok: 'Danke! Deine Nachricht ist angekommen.' }; render();
+      fb.media.forEach(function (m) { if (m.url) URL.revokeObjectURL(m.url); }); cnt('ev_fb'); fb = null; view = { v: 'fb', ok: 'Danke! Deine Nachricht ist angekommen.' }; render();
     }, function (e) { fb.busy = ''; fb.msg = (e && e.message || 'Senden fehlgeschlagen') + ' – versuche es später nochmal.'; render(); });
   }
   function tabsEl(a) {
@@ -759,12 +785,12 @@
   }
   function stLabel(k, m) {
     var s = st(m), g = k.indexOf('g:') === 0;
-    if (s === 0) return mqttOk ? 'Wird gesendet …' : 'Nicht gesendet – geht raus, sobald du wieder online bist';
+    if (s === 0) return 'Wird gesendet … (noch nicht auf dem Server)';
     if (s === 1) {
-      if (g) { var n = (m.a || []).length, t = groupMembers(k.slice(2)).length - 1; return n ? 'Angekommen bei ' + n + ' von ' + t + ' – der Rest steht in der Warteschlange' : 'In Warteschlange – wartet, bis die Mitglieder online kommen'; }
-      return online(k) ? 'Gesendet – wird gleich zugestellt' : 'In Warteschlange – wartet, bis ' + nameOf(k) + ' online kommt';
+      if (g) { var n = (m.a || []).length, t = groupMembers(k.slice(2)).length - 1; return n ? 'Angekommen bei ' + n + ' von ' + t + ' – der Rest liegt auf dem Server' : 'Auf dem Server – wird zugestellt, sobald die Mitglieder online kommen'; }
+      return online(k) ? 'Auf dem Server – wird gleich zugestellt' : 'Auf dem Server – wird zugestellt, sobald ' + nameOf(k) + ' online kommt';
     }
-    return s === 3 ? 'Gelesen' : 'Angekommen';
+    return s === 3 ? 'Gelesen' : 'Angekommen auf dem Gerät' + (g ? '' : ' von ' + nameOf(k));
   }
   function renderConv(val, hadFocus) {
     var k = view.k, isG = k.indexOf('g:') === 0, g = isG ? k.slice(2) : null;
@@ -889,7 +915,7 @@
     fsr('hubUsers/' + me.uid + '/friends?pageSize=300').then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
       if (!j) return;
       var f = {}; (j.documents || []).forEach(function (d) { f[d.name.split('/').pop()] = { name: (fv(d, 'name') || 'Spieler').slice(0, 24) }; });
-      friends = f; subPresence(); render(); renderBtn();
+      friends = f; frOk = true; subPresence(); render(); renderBtn(); pullMail();
     });
     runQ('friendRequests', 'to', [me.uid]).then(function (docs) {
       reqs = docs.map(function (d) { return { id: d.name.split('/').pop(), from: fv(d, 'from'), name: (fv(d, 'fromName') || 'Spieler').slice(0, 24) }; }).filter(function (r) { return r.from && !friends[r.from]; });
@@ -909,12 +935,12 @@
   }
   function start() {
     init();
-    timers.push(setInterval(beat, 25000), setInterval(function () { refreshFriends(); }, 90000), setInterval(callBeat, 1000), setInterval(flushQueues, 30000));
+    timers.push(setInterval(beat, 25000), setInterval(function () { refreshFriends(); }, 90000), setInterval(callBeat, 1000), setInterval(flushQueues, 30000), setInterval(function () { if (now() - pullT > (mqttOk ? 45000 : 7000)) pullMail(); }, 3000));
     addEventListener('storage', function (e) {
       if (e.key === 'nxs_chat') { load(); render(); renderBtn(); }
-      if (e.key === 'nxs_auth') { var a = ld(), u = a && a.uid; if ((me && me.uid) !== u) { try { client && client.end(true); } catch (x) { } client = null; mqttOk = false; friends = {}; pres = {}; frT = 0; init(); } }
+      if (e.key === 'nxs_auth') { var a = ld(), u = a && a.uid; if ((me && me.uid) !== u) { try { client && client.end(true); } catch (x) { } client = null; mqttOk = false; friends = {}; frOk = false; pres = {}; frT = 0; init(); } }
     });
-    document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') { beat(); if (open && view.v === 'conv') { markRead(view.k); renderBtn(); } } });
+    document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') { beat(); pullMail(); if (open && view.v === 'conv') { markRead(view.k); renderBtn(); } } });
     addEventListener('pagehide', function () { if (document.visibilityState === 'visible' && client && mqttOk) { try { client.publish(T + 'p/' + me.uid, JSON.stringify({ o: 0, g: '', t: now() }), { qos: 0, retain: true }); } catch (e) { } } if (call && call.state === 'on') { try { SS.setItem('nxs_call', JSON.stringify({ fid: call.fid, t: now(), t0: call.t0 })); } catch (e) { } } });
   }
   window.NXChat = { open: function () { toggle(true); }, close: function () { toggle(false); }, version: 1 };

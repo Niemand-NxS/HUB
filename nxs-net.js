@@ -328,26 +328,55 @@
     document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') check(); });
     window.NXS_NET.checkUpdate = check;
   }
-  /* Anonyme Besucherzähler (Aufrufe und Besucher pro Tag und Spiel, keine Personendaten). Nur für Admins sichtbar. */
-  function track() {
+  /* Anonyme Besucherzähler (Zähler pro Tag und Spiel, keine Personendaten). Nur für Admins sichtbar. NXS_NET.count(feld, n) zählt Ereignisse. */
+  var GAMEID = (location.pathname.split('/').filter(Boolean)[0] || 'hub').toLowerCase().replace(/[^a-z0-9-]/g, '-').slice(0, 24) || 'hub';
+  var pend = {}, pendT = 0;
+  function noTrack() { try { return window !== window.top || localStorage.getItem('nxs_notrack') || localStorage.getItem('nxs_adm') === '1'; } catch (e) { return false; } }
+  function flushCount(ka) {
+    clearTimeout(pendT); pendT = 0;
+    var keys = Object.keys(pend); if (!keys.length) return;
+    var day = new Date().toISOString().slice(0, 10).replace(/-/g, ''), tr = keys.map(function (k) { return { fieldPath: k, increment: { integerValue: String(pend[k]) } }; });
+    pend = {};
     try {
-      if (window !== window.top || localStorage.getItem('nxs_notrack')) return;
-      var game = (location.pathname.split('/').filter(Boolean)[0] || 'hub').toLowerCase().replace(/[^a-z0-9-]/g, '-').slice(0, 24) || 'hub';
-      var day = new Date().toISOString().slice(0, 10).replace(/-/g, ''), seen = {};
-      try { seen = JSON.parse(localStorage.getItem('nxs_seen') || '{}'); } catch (e) { }
-      var uniq = seen.d === day && seen.g && seen.g.indexOf(game) >= 0 ? 0 : 1;
-      if (seen.d !== day) seen = { d: day, g: [] };
-      if (uniq) seen.g.push(game);
-      try { localStorage.setItem('nxs_seen', JSON.stringify(seen)); } catch (e) { }
-      var name = 'projects/hub-infos/databases/(default)/documents/stats/' + day + '_' + game;
       fetch('https://firestore.googleapis.com/v1/projects/hub-infos/databases/(default)/documents:commit?key=AIzaSyCiMQjFS-J8J8yQKyBiod51qoAEccQjCGM', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' }, keepalive: true,
-        body: JSON.stringify({ writes: [{ update: { name: name, fields: { d: { stringValue: day }, g: { stringValue: game } } }, updateMask: { fieldPaths: ['d', 'g'] },
-          updateTransforms: [{ fieldPath: 'v', increment: { integerValue: '1' } }, { fieldPath: 'u', increment: { integerValue: String(uniq) } }] }] })
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, keepalive: !!ka,
+        body: JSON.stringify({ writes: [{ update: { name: 'projects/hub-infos/databases/(default)/documents/stats/' + day + '_' + GAMEID, fields: { d: { stringValue: day }, g: { stringValue: GAMEID } } }, updateMask: { fieldPaths: ['d', 'g'] }, updateTransforms: tr }] })
       }).catch(function () { });
     } catch (e) { }
   }
-  setTimeout(function () { try { if (localStorage.getItem('nxs_adm') !== '1') track(); } catch (e) { track(); } }, 1500);
+  function count(k, n) {
+    if (noTrack() || !/^[a-z][a-z0-9_]{0,15}$/.test(k)) return;
+    pend[k] = (pend[k] || 0) + (n || 1);
+    if (!pendT) pendT = setTimeout(flushCount, 4000);
+  }
+  function track() {
+    try {
+      var ls = localStorage, day = new Date().toISOString().slice(0, 10).replace(/-/g, ''), seen = {};
+      try { seen = JSON.parse(ls.getItem('nxs_seen') || '{}'); } catch (e) { }
+      var uniq = seen.d === day && seen.g && seen.g.indexOf(GAMEID) >= 0 ? 0 : 1;
+      if (seen.d !== day) seen = { d: day, g: [] };
+      if (uniq) seen.g.push(GAMEID);
+      try { ls.setItem('nxs_seen', JSON.stringify(seen)); } catch (e) { }
+      var ua = navigator.userAgent, lang = String(navigator.language || '').slice(0, 2).toLowerCase(), ref = document.referrer || '';
+      count('v'); count('u', uniq); count('h' + String(new Date().getUTCHours()).padStart(2, '0'));
+      if (uniq) {
+        var first = !ls.getItem('nxs_first'); if (first) { try { ls.setItem('nxs_first', String(Date.now())); } catch (e) { } }
+        count(first ? 'new' : 'ret');
+        count(/Mobi|Android|iPhone|iPad/i.test(ua) ? 'mob' : 'dsk');
+        count(/Edg\//.test(ua) || /Chrome|CriOS/.test(ua) ? 'b_chrome' : /Firefox|FxiOS/.test(ua) ? 'b_firefox' : /Safari/.test(ua) ? 'b_safari' : 'b_other');
+        count(/Android/.test(ua) ? 'o_android' : /iPhone|iPad|iPod/.test(ua) ? 'o_ios' : /Windows/.test(ua) ? 'o_win' : /Mac/.test(ua) ? 'o_mac' : /Linux|CrOS/.test(ua) ? 'o_linux' : 'o_other');
+        count(lang === 'de' ? 'l_de' : lang === 'en' ? 'l_en' : 'l_ot');
+        count(!ref ? 'rf_dir' : /niemand-nxs\.github\.io/.test(ref) ? 'rf_hub' : 'rf_ext');
+        if (ls.getItem('nxs_auth')) count('lg');
+      }
+      var errd = 0; addEventListener('error', function () { if (!errd) { errd = 1; count('err'); } });
+      setInterval(function () { if (document.visibilityState === 'visible') count('t', 15); }, 15000);
+      document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') flushCount(true); });
+      addEventListener('pagehide', function () { flushCount(true); });
+    } catch (e) { }
+  }
+  window.NXS_NET.count = count;
+  setTimeout(function () { try { if (!noTrack()) track(); } catch (e) { } }, 1500);
   ice();   // TURN-Zugangsdaten schon beim Start holen
   watchUpdate();
 })();
