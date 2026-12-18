@@ -27,6 +27,10 @@ export default {
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
 
     if (k === 'turn') {   // TURN-Zugangsdaten von Cloudflare (Realtime TURN); braucht die Variablen TURN_KEY_ID und TURN_KEY_API_TOKEN
+      if (env && env.TURN_ICE) {   // fertige ICE-Server-Liste eines anderen Anbieters (z. B. Metered) als JSON, als Secret gespeichert
+        let ice = []; try { ice = JSON.parse(env.TURN_ICE); } catch (e) { }
+        return new Response(JSON.stringify({ iceServers: Array.isArray(ice) ? ice : (ice.iceServers || []) }), { headers: { ...cors, 'Content-Type': 'application/json' } });
+      }
       if (!env || !env.TURN_KEY_ID || !env.TURN_KEY_API_TOKEN) return new Response('{"iceServers":[]}', { headers: { ...cors, 'Content-Type': 'application/json' } });
       const r = await fetch('https://rtc.live.cloudflare.com/v1/turn/keys/' + env.TURN_KEY_ID + '/credentials/generate-ice-servers', {
         method: 'POST', headers: { Authorization: 'Bearer ' + env.TURN_KEY_API_TOKEN, 'Content-Type': 'application/json' }, body: JSON.stringify({ ttl: 86400 })

@@ -18,6 +18,12 @@ Ein TURN-Server leitet den Verkehr dann über Port 443/TCP, was fast immer erlau
 2. Im Worker unter Settings → Variables and Secrets zwei Einträge anlegen: `TURN_KEY_ID` (Text) und `TURN_KEY_API_TOKEN` (Secret).
 3. Worker erneut deployen. Ohne diese Variablen nutzen die Spiele nur die öffentlichen Server (weniger zuverlässig).
 
+### Alternative: Metered (oder ein anderer Anbieter)
+
+1. Bei Metered: TURN Server → Credentials → Create Credential. Danach bei dem Eintrag „Get credential“ → „Show ICE Servers Array“ und das Array kopieren.
+2. Im Worker unter Settings → Variables and Secrets ein **Secret** `TURN_ICE` anlegen, Wert: das kopierte Array (JSON, beginnt mit `[`).
+3. Worker neu deployen. `TURN_ICE` hat Vorrang vor den Cloudflare-Variablen.
+
 ## Push-Benachrichtigungen (Updates)
 
 Neue Updates aus dem Admin-Bereich können als Push-Nachricht an alle gehen, die sie im Profil eingeschaltet haben. Dafür braucht der Worker einen KV-Speicher:
