@@ -5,6 +5,7 @@
 //   /.ws /.lp /.json -> Firebase Realtime Database (europe-west1)
 //   /mqtt/emqx|hivemq|mosq -> MQTT über WebSocket
 //   /peer/...        -> PeerJS-Server (Signalisierung)
+//   /push/key|sub|unsub|send -> Web-Push-Benachrichtigungen (ohne Inhalt, VAPID); braucht einen KV-Speicher mit dem Namen KV
 //   /turn            -> TURN-Zugangsdaten (Cloudflare Realtime TURN), damit WebRTC auch hinter Firewalls Spieler verbindet
 const SHORT = { fs: 'firestore.googleapis.com', idt: 'identitytoolkit.googleapis.com', sts: 'securetoken.googleapis.com' };
 const ALLOWED = new Set(Object.values(SHORT));
@@ -33,6 +34,8 @@ export default {
       return new Response(r.body, { status: r.status, headers: { ...cors, 'Content-Type': 'application/json' } });
     }
 
+    if (k === 'push') return push(req, env, rest[0], cors);
+
     const ws = req.headers.get('Upgrade') === 'websocket';
     let target = null;   // vollständige Ziel-URL
     if (k === 'mqtt') {
@@ -54,3 +57,62 @@ export default {
     return new Response(res.body, { status: res.status, headers: out });
   }
 };
+
+// ---------- Web-Push (ohne Nachrichteninhalt: das Gerät holt sich den Text selbst aus Firestore) ----------
+const FSK = 'AIzaSyCiMQjFS-J8J8yQKyBiod51qoAEccQjCGM';
+const b64u = (b) => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const enc = (o) => b64u(new TextEncoder().encode(JSON.stringify(o)));
+const jres = (o, status, cors) => new Response(JSON.stringify(o), { status: status || 200, headers: { ...cors, 'Content-Type': 'application/json' } });
+
+async function vapidKeys(env) {
+  let v = await env.KV.get('vapid', 'json');
+  if (!v) {
+    const kp = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign']);
+    v = { priv: await crypto.subtle.exportKey('jwk', kp.privateKey), pub: b64u(await crypto.subtle.exportKey('raw', kp.publicKey)) };
+    await env.KV.put('vapid', JSON.stringify(v));
+  }
+  return v;
+}
+async function vapidAuth(endpoint, v) {
+  const data = enc({ typ: 'JWT', alg: 'ES256' }) + '.' + enc({ aud: new URL(endpoint).origin, exp: Math.floor(Date.now() / 1000) + 12 * 3600, sub: 'mailto:nxs-hub@users.noreply.github.com' });
+  const key = await crypto.subtle.importKey('jwk', v.priv, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign']);
+  const sig = await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, key, new TextEncoder().encode(data));
+  return 'vapid t=' + data + '.' + b64u(sig) + ', k=' + v.pub;
+}
+async function isAdmin(token) {   // prüft das Firebase-Token und das Feld admin in hubUsers/<uid>
+  if (!token) return false;
+  const r = await fetch('https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=' + FSK, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ idToken: token }) });
+  if (!r.ok) return false;
+  const uid = ((await r.json()).users || [])[0]?.localId; if (!uid) return false;
+  const d = await fetch('https://firestore.googleapis.com/v1/projects/hub-infos/databases/(default)/documents/hubUsers/' + uid + '?key=' + FSK, { headers: { Authorization: 'Bearer ' + token } });
+  if (!d.ok) return false;
+  return !!((await d.json()).fields?.admin?.booleanValue);
+}
+async function push(req, env, act, cors) {
+  if (!env || !env.KV) return jres({ error: 'KV fehlt (siehe cloudflare/README.md)' }, 501, cors);
+  if (act === 'key' && req.method === 'GET') return jres({ key: (await vapidKeys(env)).pub }, 200, cors);
+  if (req.method !== 'POST') return new Response('Not found', { status: 404, headers: cors });
+  let b = {}; try { b = await req.json(); } catch (e) { }
+  if (act === 'sub' || act === 'unsub') {
+    const ep = String(b.endpoint || '');
+    if (!/^https:\/\/[^\s]{10,600}$/.test(ep)) return jres({ error: 'endpoint' }, 400, cors);
+    const h = [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(ep)))].map((x) => x.toString(16).padStart(2, '0')).join('').slice(0, 40);
+    if (act === 'sub') await env.KV.put('sub:' + h, '1', { metadata: { e: ep } }); else await env.KV.delete('sub:' + h);
+    return jres({ ok: 1 }, 200, cors);
+  }
+  if (act === 'send') {
+    const token = (req.headers.get('Authorization') || '').replace(/^Bearer /, '');
+    if (!(await isAdmin(token))) return jres({ error: 'nur Admins' }, 403, cors);
+    const v = await vapidKeys(env), l = await env.KV.list({ prefix: 'sub:', limit: 20, cursor: b.cursor || undefined });
+    let sent = 0, removed = 0;
+    await Promise.all(l.keys.map(async (k) => {
+      const ep = k.metadata && k.metadata.e; if (!ep) return;
+      try {
+        const r = await fetch(ep, { method: 'POST', headers: { TTL: '86400', Urgency: 'normal', Authorization: await vapidAuth(ep, v) } });
+        if (r.status === 404 || r.status === 410) { await env.KV.delete(k.name); removed++; } else if (r.ok) sent++;
+      } catch (e) { }
+    }));
+    return jres({ sent, removed, cursor: l.list_complete ? null : l.cursor, done: l.list_complete }, 200, cors);
+  }
+  return new Response('Not found', { status: 404, headers: cors });
+}

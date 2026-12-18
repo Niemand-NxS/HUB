@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Updates · NxS HUB</title>
+<link rel="icon" href="favicon.ico" sizes="any"><link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png"><link rel="manifest" href="manifest.webmanifest">
+<script src="nxs-net.js"></script><script src="nxs-user.js"></script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@700;800&display=swap">
+<style>
+:root{--bg:#eceae6;--card:#f6f4f0;--fg:#161719;--mute:#5b5e63;--soft:#dedbd5;--acc:#b5483a;color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--bg:#121315;--card:#1a1b1e;--fg:#efeeeb;--mute:#9da0a6;--soft:#26282c;--acc:#e27d6e;color-scheme:dark}}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 Barlow,system-ui,sans-serif}
+.w{max-width:860px;margin:auto;padding:0 max(16px,env(safe-area-inset-left)) 60px}
+header{display:flex;align-items:center;gap:14px;padding-block:22px}header a{color:var(--mute);text-decoration:none}header a:hover{color:var(--fg)}
+h1{font:800 2.2rem/1 "Barlow Condensed",Barlow,sans-serif;text-transform:uppercase;letter-spacing:.02em;margin:0;flex:1}
+h2{font-size:1.15rem;margin:30px 0 10px}
+button,.btn{font:inherit;background:var(--card);color:var(--fg);border:1px solid var(--soft);border-radius:6px;padding:7px 16px;cursor:pointer;text-decoration:none;display:inline-block}
+button:hover,.btn:hover{border-color:var(--mute)}.pri{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.card{background:var(--card);border:1px solid var(--soft);border-radius:8px;padding:14px 16px}
+.kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}.kpi div{background:var(--card);border:1px solid var(--soft);border-radius:8px;padding:12px 14px}.kpi b{display:block;font:700 1.7rem/1.1 "Barlow Condensed",Barlow,sans-serif}.kpi span{color:var(--mute);font-size:.85rem}
+.gl{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:14px}
+.g{position:relative;display:flex;flex-direction:column;text-decoration:none;color:inherit}.g img{width:100%;aspect-ratio:16/10;object-fit:cover;border-radius:6px;background:var(--soft);display:block}.g b{margin-top:6px;line-height:1.25}.g small{color:var(--mute)}
+.g .fav{position:absolute;top:6px;right:6px;width:32px;height:32px;border-radius:50%;border:0;background:rgba(18,19,21,.55);color:#f0b35a;padding:0;font-size:17px}
+.bar{height:8px;background:var(--soft);border-radius:4px;overflow:hidden}.bar i{display:block;height:100%;background:var(--fg);opacity:.75}
+.tr{display:grid;grid-template-columns:150px 1fr 90px;gap:10px;align-items:center;margin:8px 0;font-size:.95rem}.tr span:last-child{text-align:right;color:var(--mute)}
+.note{color:var(--mute);font-size:.92rem}
+@media(max-width:520px){.tr{grid-template-columns:100px 1fr 70px}}
+</style></head><body><div class="w">
+<header><a href="./" aria-label="Zurück zum HUB">← HUB</a><h1>Updates</h1><a href="profile.html">Profil</a></header>
+<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:6px"><select id="gs" style="font:inherit;background:var(--card);color:var(--fg);border:1px solid var(--soft);border-radius:6px;padding:7px 10px"><option value="">Alle Spiele</option></select><label class="note"><input type="checkbox" id="fo"> nur meine Favoriten</label><span style="flex:1"></span><button id="pb" hidden>Benachrichtigungen einschalten</button></div>
+<div class="note" id="pm"></div>
+<div id="ul" style="margin-top:14px"></div>
+<style>.day{font:700 1.05rem "Barlow Condensed",Barlow,sans-serif;text-transform:uppercase;letter-spacing:.06em;color:var(--mute);margin:26px 0 8px}.u{display:grid;grid-template-columns:96px 1fr;gap:14px;margin-bottom:10px}.u img{width:96px;aspect-ratio:16/10;object-fit:cover;border-radius:6px;background:var(--soft)}.u h3{margin:0;font-size:1.05rem;display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}.u h3 a{color:inherit;text-decoration:none}.u h3 a:hover{text-decoration:underline}.v{font-size:.78rem;border:1px solid var(--soft);border-radius:999px;padding:0 9px;color:var(--mute)}.u p{margin:4px 0 0;white-space:pre-wrap}.u time{color:var(--mute);font-size:.82rem}.new{background:var(--acc);color:#fff;border-radius:999px;font-size:.7rem;padding:1px 8px;font-weight:600}@media(max-width:520px){.u{grid-template-columns:64px 1fr}.u img{width:64px}}</style>
+</div>
+<script>
+const $=i=>document.getElementById(i);
+const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+const ph=t=>{let h=0;for(const c of t)h=(h*31+c.charCodeAt(0))%360;return'data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400"><rect width="640" height="400" fill="hsl('+h+',35%,40%)"/></svg>')};
+const FS='https://firestore.googleapis.com/v1/projects/hub-infos/databases/(default)/documents:runQuery?key=AIzaSyCiMQjFS-J8J8yQKyBiod51qoAEccQjCGM';
+let U=[],by={},seen=0;
+const day=ts=>{const d=new Date(ts),t=new Date(),y=new Date(Date.now()-864e5),s=x=>x.toDateString();return s(d)===s(t)?'Heute':s(d)===s(y)?'Gestern':d.toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long',year:d.getFullYear()===t.getFullYear()?undefined:'numeric'})};
+function draw(){const host=$('ul'),g=$('gs').value,fv=$('fo').checked?NXU.favs():null;host.replaceChildren();let last='',n=0;
+U.filter(u=>(!g||u.g===g)&&(!fv||fv.includes(u.g))).forEach(u=>{n++;const dk=day(u.ts);if(dk!==last){host.append(el('div','day',dk));last=dk}
+const gm=by[u.g],row=el('div','u'),im=el('img');im.alt='';im.src=(gm&&gm.thumb)||ph(u.gt);im.onerror=()=>{im.onerror=null;im.src=ph(u.gt)};row.append(im);
+const c=el('div'),h=el('h3'),a=el('a',null,(gm&&gm.title)||u.gt||u.g);a.href=gm?gm.url:'./';h.append(a);if(u.v)h.append(el('span','v',/^v/i.test(u.v)?u.v:'v'+u.v));if(u.ts>seen)h.append(el('span','new','Neu'));
+c.append(h,el('p',null,u.text),Object.assign(el('time',null,new Date(u.ts).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})+' Uhr'),{}));row.append(c);host.append(row)});
+if(!n)host.append(el('p','note',U.length?'Keine Updates für diese Auswahl.':'Noch keine Updates veröffentlicht.'))}
+(async()=>{await new Promise(r=>{const w=()=>window.NXU?r():setTimeout(w,50);w()});seen=NXU.seenUpdates();
+const gl=await NXU.games();gl.forEach(g=>by[g.k]=g);
+try{const r=await fetch(FS,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({structuredQuery:{from:[{collectionId:'hubUpdates'}],orderBy:[{field:{fieldPath:'ts'},direction:'DESCENDING'}],limit:100}})});
+U=(await r.json()).filter(x=>x.document).map(x=>{const f=x.document.fields,s=k=>f[k]&&f[k].stringValue||'';return{g:s('g'),gt:s('gt'),v:s('v'),text:s('text'),ts:f.ts?+f.ts.integerValue:0}})}catch(e){$('ul').textContent='Updates konnten nicht geladen werden.';return}
+const names=[...new Set(U.map(u=>u.g))];names.forEach(k=>{const o=el('option',null,(by[k]&&by[k].title)||(U.find(u=>u.g===k)||{}).gt||k);o.value=k;$('gs').append(o)});
+draw();$('gs').onchange=draw;$('fo').onchange=draw;if(U[0])NXU.markUpdatesSeen(U[0].ts);
+const pb=$('pb'),pm=$('pm');const ps=async()=>{const s=await NXU.pushState();pb.hidden=s!=='off';if(s==='unsupported')pm.textContent='';if(s==='denied')pm.textContent='Benachrichtigungen sind für diese Seite blockiert (Browser-Einstellungen).'};
+pb.onclick=async()=>{pb.disabled=true;try{await NXU.pushOn();pm.textContent='Eingeschaltet. Du bekommst jetzt eine Nachricht bei neuen Updates.'}catch(e){pm.textContent=e.message||'Hat nicht geklappt.'}pb.disabled=false;ps()};ps()})();
+</script></body></html>

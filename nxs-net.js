@@ -408,6 +408,20 @@
     } catch (e) { }
   }
   function now2() { return Date.now(); }
+  /* Weiterspielen und Spielzeit für das Profil (nur lokal im Browser; mit Konto wird es im Profil synchronisiert) */
+  function playTrack() {
+    try {
+      if (window !== window.top || GAMEID === 'hub') return;
+      var ls = localStorage, bump = function (sec, start) {
+        var p = {}; try { p = JSON.parse(ls.getItem('nxs_play') || '{}') || {}; } catch (e) { }
+        var e = p[GAMEID] || (p[GAMEID] = {}); e.l = Date.now(); e.s = (e.s || 0) + sec; if (start) e.n = (e.n || 0) + 1;
+        try { ls.setItem('nxs_play', JSON.stringify(p)); } catch (x) { }
+      };
+      bump(0, true);
+      setInterval(function () { if (document.visibilityState === 'visible') bump(15, false); }, 15000);
+    } catch (e) { }
+  }
+  playTrack();
   gate();
   setTimeout(function () { try { if (!noTrack()) track(); } catch (e) { } }, 1500);
   ice();   // TURN-Zugangsdaten schon beim Start holen

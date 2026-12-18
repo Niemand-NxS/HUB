@@ -35,9 +35,9 @@ svg.ch{width:100%;height:120px;margin:6px 0 14px}svg.ch rect{fill:var(--acc)}
 .prev{width:160px;aspect-ratio:16/10;object-fit:cover;border-radius:8px;border:1px solid var(--line);background:var(--bg)}
 .toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--fg);color:var(--bg);padding:8px 16px;border-radius:99px;font-size:14px;z-index:9}
 </style></head><body>
-<header><div class="hd"><h1>NxS Admin<small id="who"></small></h1><div class="tabs" id="tabs"><button data-m="g">Spiele</button><button data-m="f">Feedback</button><button data-m="t">Traffic</button></div></div></header>
+<header><div class="hd"><h1>NxS Admin<small id="who"></small></h1><div class="tabs" id="tabs"><button data-m="g">Spiele</button><button data-m="u">Updates</button><button data-m="f">Feedback</button><button data-m="t">Traffic</button></div></div></header>
 <main>
-<div id="gm" hidden></div>
+<div id="gm" hidden></div><div id="um" hidden></div>
 <div id="fm" hidden><div class="bar" id="fbar"><select id="f" style="width:auto"><option value="">Alle</option><option value="bug">Bugs</option><option value="feature">Features</option><option value="game">Neue Spiele</option><option value="other">Sonstiges</option></select><button id="r">Neu laden</button></div></div>
 <div id="o" class="note">Lade …</div>
 </main>
@@ -191,12 +191,39 @@ function drawEdit(){
  if(!newG&&G[cur.k]){var rs=el('button','dng',cur.custom?'Spiel löschen':'Auf Standard zurücksetzen');rs.onclick=function(){if(!rs.dataset.s){rs.dataset.s=1;rs.textContent='Wirklich?';return}api('/hubGames/'+encodeURIComponent(cur.k),{m:'DELETE'}).then(function(r){if(!r.ok)throw new Error(r.status);delete G[cur.k];CFG.order=CFG.order.filter(function(x){return x!==cur.k});CFG.featured=CFG.featured.filter(function(x){return x!==cur.k});return saveCfg()}).then(function(){toast(cur.custom?'Gelöscht':'Zurückgesetzt');editK=null;drawG()},fail)};bar.append(rs)}
  P.append(bar);gm.append(P)}
 
+/* ---------- Updates veröffentlichen (+ Push) ---------- */
+var CFW='https://nxs-relay.lia-clu.workers.dev',um=document.getElementById('um'),UL=null;
+function loadU(){return fetch(FSB+':runQuery?key='+K,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({structuredQuery:{from:[{collectionId:'hubUpdates'}],orderBy:[{field:{fieldPath:'ts'},direction:'DESCENDING'}],limit:50}})}).then(function(r){return r.json()}).then(function(j){UL=j.filter(function(x){return x.document}).map(function(x){var d=x.document,o=parseDoc(d);o.id=d.name.split('/').pop();return o})}).catch(function(){UL=[]})}
+function sendPush(note){var cursor=null,sent=0,removed=0;
+ function step(){return tok().then(function(a){return fetch(CFW+'/push/send',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+a.idt},body:JSON.stringify({cursor:cursor})})}).then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error(j.error||r.status);return j})}).then(function(j){sent+=j.sent||0;removed+=j.removed||0;note.textContent='Push: '+sent+' gesendet …';if(!j.done&&j.cursor){cursor=j.cursor;return step()}})}
+ return step().then(function(){return sent})}
+function drawU(){
+ if(UL===null){um.textContent='Lade …';return loadU().then(drawU)}
+ um.textContent='';var P=el('div','panel');P.append(el('h2',null,'Update veröffentlichen'));P.firstChild.style.margin='0 0 4px';
+ var L=base?all():[],sel=el('select');L.forEach(function(g){var o=el('option',null,g.title);o.value=g.k;sel.append(o)});
+ P.append(el('label',null,'Spiel'),sel);
+ P.append(el('label',null,'Version (optional, z. B. 1.4)'));var vi=el('input');vi.type='text';P.append(vi);
+ P.append(el('label',null,'Was ist neu? (eine Zeile je Punkt)'));var ta=el('textarea');ta.style.minHeight='110px';ta.placeholder='Neuer Modus: Schneeball-Duell\nBot-KI verbessert\nFehler beim Laden behoben';P.append(ta);
+ var cr=el('label');cr.style.cssText='display:flex;gap:8px;align-items:center;font-size:14px;color:var(--fg);margin-top:12px';var cv=el('input');cv.type='checkbox';cv.checked=true;cr.append(cv,el('span',null,'Version auch beim Spiel im HUB eintragen'));P.append(cr);
+ var cp=el('label');cp.style.cssText=cr.style.cssText;var pc=el('input');pc.type='checkbox';pc.checked=true;cp.append(pc,el('span',null,'Push-Benachrichtigung an alle senden, die sie eingeschaltet haben'));P.append(cp);
+ var bar=el('div','bar'),go=el('button','pri','Veröffentlichen'),note=el('span','note');bar.style.marginTop='12px';bar.append(go,note);P.append(bar);
+ go.onclick=function(){var text=ta.value.trim(),k=sel.value;if(!k||!text){toast('Spiel und Text fehlen');return}
+  var g=L.filter(function(x){return x.k===k})[0],ts=Date.now(),v=vi.value.trim().replace(/^v/i,''),id=String(ts);go.disabled=true;
+  api('/hubUpdates/'+id,{m:'PATCH',b:enc({g:k,gt:g.title,v:v,text:text,ts:ts,date:new Date(ts).toISOString().slice(0,10)})}).then(function(r){if(!r.ok)throw new Error(r.status);
+   if(v&&cv.checked){G[k]=G[k]||{};G[k].version=v;return saveGame(k)}}).then(function(){UL.unshift({id:id,g:k,gt:g.title,v:v,text:text,ts:ts});
+   if(pc.checked){note.textContent='Sende Push …';return sendPush(note).then(function(n){toast('Veröffentlicht, Push an '+n+' Geräte')},function(e){toast('Veröffentlicht, Push fehlgeschlagen: '+e.message)})}toast('Veröffentlicht')}).then(function(){drawU()},function(e){go.disabled=false;fail(e)})};
+ um.append(P);
+ um.append(el('h2',null,'Bisherige Updates'));um.lastChild.style.cssText='font-size:16px;margin:18px 0 8px';
+ if(!UL.length)um.append(el('div','note','Noch keine Updates.'));
+ UL.forEach(function(u){var it=el('div','it'),h=el('div');h.append(el('b',null,(u.gt||u.g)+(u.v?'  v'+u.v:'')));it.append(h,el('div','meta',new Date(u.ts).toLocaleString('de-DE')),el('pre',null,u.text));
+  var d=el('button','dng','Löschen');d.onclick=function(){if(!d.dataset.s){d.dataset.s=1;d.textContent='Wirklich löschen?';return}api('/hubUpdates/'+u.id,{m:'DELETE'}).then(function(r){if(!r.ok)throw new Error(r.status);UL=UL.filter(function(x){return x.id!==u.id});drawU()},fail)};it.append(d);um.append(it)})}
+
 /* ---------- Reiter und Start ---------- */
 var mode='g';
 function setMode(m){mode=m;
  [].forEach.call(document.querySelectorAll('#tabs button'),function(b){b.className=b.dataset.m===m?'on':''});
- document.getElementById('gm').hidden=m!=='g';document.getElementById('fm').hidden=m!=='f';document.getElementById('o').hidden=m==='g';
- if(m==='g'){drawG()}else if(m==='f')load();else traffic();
+ document.getElementById('gm').hidden=m!=='g';document.getElementById('um').hidden=m!=='u';document.getElementById('fm').hidden=m!=='f';document.getElementById('o').hidden=m==='g'||m==='u';
+ if(m==='g'){drawG()}else if(m==='u')drawU();else if(m==='f')load();else traffic();
  try{history.replaceState(null,'','#'+m)}catch(e){}}
 [].forEach.call(document.querySelectorAll('#tabs button'),function(b){b.onclick=function(){setMode(b.dataset.m)}});
 document.getElementById('r').onclick=function(){load()};
@@ -206,7 +233,7 @@ function boot(){
   return api('/hubUsers/'+a.uid).then(function(r){return r.ok?r.json():{}}).then(function(d){
    if(!(d.fields&&d.fields.admin&&d.fields.admin.booleanValue)){try{localStorage.removeItem('nxs_adm')}catch(e){}document.getElementById('tabs').hidden=true;o.hidden=false;o.textContent='';o.append(el('div',null,'Kein Admin-Zugriff. Öffne in der Firebase-Konsole Firestore → hubUsers → '),el('code',null,a.uid||'(deine UID)'),el('div',null,' und füge das Feld '),el('code',null,'admin'),el('span',null,' (Typ boolean) mit dem Wert '),el('code',null,'true'),el('span',null,' hinzu.'));return}
    try{localStorage.setItem('nxs_adm','1')}catch(e){}
-   var m=(location.hash||'').slice(1);setMode(m==='f'||m==='t'?m:'g');
-   Promise.all([loadBase(),loadCfg()]).then(function(){if(mode==='g')drawG()},function(){gm.textContent='Spiele konnten nicht geladen werden.'})})})}
+   var m=(location.hash||'').slice(1);setMode(m==='f'||m==='t'||m==='u'?m:'g');
+   Promise.all([loadBase(),loadCfg()]).then(function(){if(mode==='g')drawG();else if(mode==='u')drawU()},function(){gm.textContent='Spiele konnten nicht geladen werden.'})})})}
 boot();
 </script></body></html>

@@ -155,5 +155,19 @@ service cloud.firestore {
       allow read: if true;
       allow write: if isAdmin();
     }
+
+    // Updates der Spiele (Wann und Was): lesen darf jeder, schreiben nur Admins
+    match /hubUpdates/{id} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+    // Eigene Einstellungen (Favoriten, Spielzeit) für den Sync zwischen Geräten
+    match /userPrefs/{uid} {
+      allow read: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['d', 't'])
+        && request.resource.data.d is string && request.resource.data.d.size() <= 20000
+        && request.resource.data.t is int;
+    }
   }
 }

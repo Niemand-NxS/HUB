@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Profil · NxS HUB</title>
+<link rel="icon" href="favicon.ico" sizes="any"><link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png"><link rel="manifest" href="manifest.webmanifest">
+<script src="nxs-net.js"></script><script src="nxs-user.js"></script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@700;800&display=swap">
+<style>
+:root{--bg:#eceae6;--card:#f6f4f0;--fg:#161719;--mute:#5b5e63;--soft:#dedbd5;--acc:#b5483a;color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--bg:#121315;--card:#1a1b1e;--fg:#efeeeb;--mute:#9da0a6;--soft:#26282c;--acc:#e27d6e;color-scheme:dark}}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 Barlow,system-ui,sans-serif}
+.w{max-width:860px;margin:auto;padding:0 max(16px,env(safe-area-inset-left)) 60px}
+header{display:flex;align-items:center;gap:14px;padding-block:22px}header a{color:var(--mute);text-decoration:none}header a:hover{color:var(--fg)}
+h1{font:800 2.2rem/1 "Barlow Condensed",Barlow,sans-serif;text-transform:uppercase;letter-spacing:.02em;margin:0;flex:1}
+h2{font-size:1.15rem;margin:30px 0 10px}
+button,.btn{font:inherit;background:var(--card);color:var(--fg);border:1px solid var(--soft);border-radius:6px;padding:7px 16px;cursor:pointer;text-decoration:none;display:inline-block}
+button:hover,.btn:hover{border-color:var(--mute)}.pri{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.card{background:var(--card);border:1px solid var(--soft);border-radius:8px;padding:14px 16px}
+.kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}.kpi div{background:var(--card);border:1px solid var(--soft);border-radius:8px;padding:12px 14px}.kpi b{display:block;font:700 1.7rem/1.1 "Barlow Condensed",Barlow,sans-serif}.kpi span{color:var(--mute);font-size:.85rem}
+.gl{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:14px}
+.g{position:relative;display:flex;flex-direction:column;text-decoration:none;color:inherit}.g img{width:100%;aspect-ratio:16/10;object-fit:cover;border-radius:6px;background:var(--soft);display:block}.g b{margin-top:6px;line-height:1.25}.g small{color:var(--mute)}
+.g .fav{position:absolute;top:6px;right:6px;width:32px;height:32px;border-radius:50%;border:0;background:rgba(18,19,21,.55);color:#f0b35a;padding:0;font-size:17px}
+.bar{height:8px;background:var(--soft);border-radius:4px;overflow:hidden}.bar i{display:block;height:100%;background:var(--fg);opacity:.75}
+.tr{display:grid;grid-template-columns:150px 1fr 90px;gap:10px;align-items:center;margin:8px 0;font-size:.95rem}.tr span:last-child{text-align:right;color:var(--mute)}
+.note{color:var(--mute);font-size:.92rem}
+@media(max-width:520px){.tr{grid-template-columns:100px 1fr 70px}}
+</style></head><body><div class="w">
+<header><a href="./" aria-label="Zurück zum HUB">← HUB</a><h1>Profil</h1><a href="updates.html">Updates</a></header>
+<section class="card" id="acc"></section>
+<div class="kpi" id="kpi" style="margin-top:14px"></div>
+<h2>Weiterspielen</h2><div id="rec" class="gl"></div>
+<h2>Favoriten</h2><div id="fav" class="gl"></div>
+<h2>Spielzeit</h2><div id="tm"></div>
+<h2>Benachrichtigungen</h2><section class="card"><p style="margin:0 0 10px" id="pn">Bekomme eine Nachricht, sobald es ein Update für ein Spiel gibt.</p><button id="pb" class="pri" hidden>Einschalten</button> <span class="note" id="pm"></span></section>
+</div>
+<script>
+const $=i=>document.getElementById(i);
+const ph=t=>{let h=0;for(const c of t)h=(h*31+c.charCodeAt(0))%360;return'data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400"><rect width="640" height="400" fill="hsl('+h+',35%,40%)"/><text x="320" y="215" font-family="Arial" font-weight="700" font-size="46" text-anchor="middle" fill="#fff">'+t.replace(/&/g,'&amp;').replace(/</g,'&lt;')+'</text></svg>')};
+const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+function card(g,sub,fav){const a=el('a','g');a.href=g.url;const im=el('img');im.alt='';im.src=g.thumb||ph(g.title);im.onerror=()=>{im.onerror=null;im.src=ph(g.title)};a.append(im,el('b',null,g.title),el('small',null,sub));
+if(fav){const b=el('button','fav','★');b.title='Aus Favoriten entfernen';b.onclick=e=>{e.preventDefault();NXU.toggleFav(g.k);render()};a.append(b)}return a}
+async function render(){const gl=await NXU.games(),by={};gl.forEach(g=>by[g.k]=g);const P=NXU.play(),F=NXU.favs().filter(k=>by[k]),R=NXU.recent(8).filter(x=>by[x.k]);
+const au=NXU.auth();$('acc').replaceChildren(...(au?[Object.assign(el('b',null,au.name||'Angemeldet'),{}),el('div','note','Angemeldet. Favoriten und Spielzeit werden mit deinem HUB-Konto synchronisiert und sind auf jedem Gerät da.')]:[el('b',null,'Nicht angemeldet'),el('div','note','Favoriten und Spielzeit liegen nur in diesem Browser. Melde dich im HUB an, damit sie auf all deinen Geräten da sind.'),Object.assign(el('a','btn','Zum HUB (Anmelden)'),{href:'./'})]));
+const tot=Object.keys(P).reduce((s,k)=>s+(by[k]?P[k].s||0:0),0),n=Object.keys(P).filter(k=>by[k]&&(P[k].n||P[k].s)).length;
+$('kpi').replaceChildren(...[[NXU.fmtDur(tot),'Gesamte Spielzeit'],[n,'Gespielte Spiele'],[F.length,'Favoriten'],[Object.keys(P).reduce((s,k)=>s+(by[k]?P[k].n||0:0),0),'Spielstarts']].map(([v,l])=>{const d=el('div');d.append(el('b',null,v),el('span',null,l));return d}));
+$('rec').replaceChildren(...(R.length?R.map(x=>card(by[x.k],NXU.ago(x.l)+' · '+NXU.fmtDur(x.s))):[el('p','note','Noch nichts gespielt. Starte ein Spiel im HUB, dann erscheint es hier.')]));
+$('fav').replaceChildren(...(F.length?F.map(k=>card(by[k],P[k]?NXU.fmtDur(P[k].s):'Noch nicht gespielt',true)):[el('p','note','Tippe im HUB auf das ★ einer Karte, um ein Spiel hier zu speichern.')]));
+const rows=Object.keys(P).filter(k=>by[k]&&P[k].s).sort((a,b)=>P[b].s-P[a].s),mx=rows.length?P[rows[0]].s:1;
+$('tm').replaceChildren(...(rows.length?rows.map(k=>{const d=el('div','tr'),b=el('div','bar'),i=el('i');i.style.width=Math.max(3,P[k].s/mx*100)+'%';b.append(i);d.append(el('span',null,by[k].title),b,el('span',null,NXU.fmtDur(P[k].s)));return d}):[el('p','note','Die Spielzeit wird ab jetzt gezählt, solange ein Spiel im Vordergrund offen ist.')]))}
+render();NXU.onChange(render);
+const pb=$('pb'),pm=$('pm');
+async function ps(){const s=await NXU.pushState();pb.hidden=false;pm.textContent='';
+if(s==='unsupported'){pb.hidden=true;pm.textContent='Dein Browser unterstützt keine Push-Nachrichten (auf dem iPhone: HUB zum Home-Bildschirm hinzufügen).'}
+else if(s==='denied'){pb.hidden=true;pm.textContent='Benachrichtigungen sind in deinem Browser für diese Seite blockiert. Erlaube sie in den Seiteneinstellungen.'}
+else if(s==='on'){pb.textContent='Ausschalten';pb.className='';pm.textContent='Eingeschaltet auf diesem Gerät.'}else{pb.textContent='Einschalten';pb.className='pri'}}
+pb.onclick=async()=>{pb.disabled=true;try{(await NXU.pushState())==='on'?await NXU.pushOff():await NXU.pushOn()}catch(e){pm.textContent=e.message||'Hat nicht geklappt.'}pb.disabled=false;const m=pm.textContent;await ps();if(m&&!pm.textContent)pm.textContent=m};
+ps();
+</script></body></html>

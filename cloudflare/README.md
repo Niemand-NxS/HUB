@@ -17,3 +17,14 @@ Ein TURN-Server leitet den Verkehr dann über Port 443/TCP, was fast immer erlau
 1. Cloudflare-Dashboard → Realtime → TURN Server → Create. Das gibt eine **Key ID** und ein **API Token**.
 2. Im Worker unter Settings → Variables and Secrets zwei Einträge anlegen: `TURN_KEY_ID` (Text) und `TURN_KEY_API_TOKEN` (Secret).
 3. Worker erneut deployen. Ohne diese Variablen nutzen die Spiele nur die öffentlichen Server (weniger zuverlässig).
+
+## Push-Benachrichtigungen (Updates)
+
+Neue Updates aus dem Admin-Bereich können als Push-Nachricht an alle gehen, die sie im Profil eingeschaltet haben. Dafür braucht der Worker einen KV-Speicher:
+
+1. Cloudflare-Dashboard → Storage & Databases → KV → Create Namespace (Name egal, z. B. `nxs-push`).
+2. Im Worker unter Settings → Bindings → Add → KV Namespace: Variablenname **`KV`**, den Namespace auswählen.
+   (Mit wrangler: in `wrangler.toml` den Block `[[kv_namespaces]]` ausfüllen.)
+3. Worker mit der aktuellen `worker.js` neu deployen. Die Schlüssel (VAPID) legt der Worker beim ersten Aufruf selbst an.
+
+Ohne KV bleibt alles andere unverändert, nur die Push-Schalter melden einen Fehler. Auf dem iPhone gibt es Push nur, wenn das HUB zum Home-Bildschirm hinzugefügt wurde.
