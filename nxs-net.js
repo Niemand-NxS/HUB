@@ -421,8 +421,109 @@
       setInterval(function () { if (document.visibilityState === 'visible') bump(15, false); }, 15000);
     } catch (e) { }
   }
+  /* ---------- Admin-Cheats ----------
+     Nur für Admins (hubUsers/<uid>.admin = true, wird beim Laden serverseitig geprüft). Button „Admin“ unten links oder Taste F9.
+     Spiele melden ihre Cheats mit NXS_NET.addCheat({name, group, type:'toggle'|'button'|'number', run(wert), get(), when(), min, max, step}).
+     Ohne Admin passiert nichts: addCheat merkt sich die Einträge nur. */
+  var CH = { list: [], adm: false, ui: null, errs: [] };
+  addEventListener('error', function (e) { CH.errs.push(String(e.message || 'Fehler').slice(0, 200)); if (CH.errs.length > 12) CH.errs.shift(); });
+  window.NXS_NET.addCheat = function (c) {
+    if (!c || !c.name || typeof c.run !== 'function') return;
+    CH.list = CH.list.filter(function (x) { return x.name !== c.name; }); c.type = c.type || 'button'; CH.list.push(c);
+    if (CH.adm && CH.ui) CH.ui.rebuild();
+    if (CH.adm && c.type === 'toggle') { var on = cheatSaved(c.name); if (on) { try { c.run(true); } catch (e) { } } }
+  };
+  window.NXS_NET.isAdmin = function () { return CH.adm; };
+  function cheatSaved(n) { try { return (JSON.parse(localStorage.getItem('nxs_cheats') || '{}')[GAMEID] || {})[n]; } catch (e) { return undefined; } }
+  function cheatSave(n, v) { try { var o = JSON.parse(localStorage.getItem('nxs_cheats') || '{}'); (o[GAMEID] = o[GAMEID] || {})[n] = v; localStorage.setItem('nxs_cheats', JSON.stringify(o)); } catch (e) { } }
+
+  /* Spielgeschwindigkeit: virtuelle Uhr für requestAnimationFrame und performance.now */
+  var TS = { k: 1, rb: 0, vb: 0, raf: null, pn: null };
+  function vt(t) { return TS.vb + (t - TS.rb) * TS.k; }
+  function setScale(k) {
+    var real = TS.pn ? TS.pn.call(performance) : performance.now(), cur = TS.raf ? vt(real) : real;
+    if (!TS.raf) { TS.raf = window.requestAnimationFrame; TS.pn = performance.now; TS.rb = real; TS.vb = real; cur = real;
+      window.requestAnimationFrame = function (cb) { return TS.raf.call(window, function (t) { cb(vt(t)); }); };
+      performance.now = function () { return vt(TS.pn.call(performance)); }; }
+    TS.vb = cur; TS.rb = real; TS.k = k;
+    if (k === 1) { window.requestAnimationFrame = TS.raf; performance.now = TS.pn; TS.raf = null; TS.pn = null; }
+  }
+  var fpsEl = null, fpsRaf = 0;
+  function fpsToggle(on) {
+    if (!on) { if (fpsEl) fpsEl.remove(); fpsEl = null; cancelAnimationFrame(fpsRaf); return; }
+    fpsEl = document.createElement('div'); fpsEl.style.cssText = 'position:fixed;left:8px;top:8px;z-index:2147483000;background:rgba(18,19,21,.75);color:#efeeeb;font:12px/1.2 monospace;padding:3px 7px;border-radius:5px;pointer-events:none';
+    (document.body || document.documentElement).appendChild(fpsEl);
+    var n = 0, t0 = performance.now(), raf = TS.raf || window.requestAnimationFrame;
+    (function loop() { n++; var t = performance.now(); if (t - t0 >= 500) { if (fpsEl) fpsEl.textContent = Math.round(n * 1000 / (t - t0)) + ' FPS'; n = 0; t0 = t; } fpsRaf = requestAnimationFrame(loop); })();
+  }
+  function builtin() {
+    return [
+      { name: 'Spielgeschwindigkeit', group: 'Allgemein', type: 'number', min: 0.25, max: 4, step: 0.25, get: function () { return TS.k; }, run: function (v) { setScale(+v || 1); } },
+      { name: 'FPS anzeigen', group: 'Allgemein', type: 'toggle', run: fpsToggle },
+      { name: 'Letzte Fehler zeigen', group: 'Allgemein', type: 'button', run: function () { alert(CH.errs.length ? CH.errs.join('\n') : 'Keine Fehler seit dem Laden.'); } }
+    ];
+  }
+  function cheatUi() {
+    var host = document.createElement('div'); host.style.cssText = 'all:initial;position:fixed;left:0;bottom:0;z-index:2147483200';
+    var r = host.attachShadow({ mode: 'open' });
+    r.innerHTML = '<style>*{box-sizing:border-box;font:13px/1.35 system-ui,sans-serif}.fab{position:fixed;left:10px;bottom:10px;background:rgba(27,28,31,.82);color:#efeeeb;border:1px solid #3a3c41;border-radius:999px;padding:6px 12px;cursor:pointer;opacity:.55}.fab:hover,.fab.on{opacity:1}'
+      + '.pn{position:fixed;left:10px;bottom:48px;width:min(300px,calc(100vw - 20px));max-height:70vh;overflow:auto;background:#1b1c1f;color:#efeeeb;border:1px solid #3a3c41;border-radius:10px;padding:8px 10px;box-shadow:0 8px 28px rgba(0,0,0,.5);display:none}.pn.on{display:block}'
+      + 'h4{margin:10px 0 4px;font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:#9da0a6}h4:first-child{margin-top:2px}.row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:5px 0;border-bottom:1px solid #26282c}.row:last-child{border:0}'
+      + 'button.b{background:#2b2d31;color:#efeeeb;border:1px solid #3a3c41;border-radius:6px;padding:3px 10px;cursor:pointer}button.b:hover{border-color:#9da0a6}.sw{width:34px;height:18px;border-radius:9px;background:#3a3c41;position:relative;cursor:pointer;flex:none}.sw::after{content:"";position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:#efeeeb;transition:left .15s}.sw.on{background:#c8a27b}.sw.on::after{left:18px}'
+      + 'select{background:#2b2d31;color:#efeeeb;border:1px solid #3a3c41;border-radius:6px;padding:2px 4px}.n{color:#9da0a6;font-size:11px;margin-top:6px}</style><button class="fab">Admin</button><div class="pn"></div>';
+    var fab = r.querySelector('.fab'), pn = r.querySelector('.pn');
+    ['keydown', 'keyup', 'keypress'].forEach(function (t) { host.addEventListener(t, function (e) { e.stopPropagation(); }); });
+    function open(v) { var on = v === undefined ? !pn.classList.contains('on') : v; pn.classList.toggle('on', on); fab.classList.toggle('on', on); if (on && document.pointerLockElement) { try { document.exitPointerLock(); } catch (e) { } } }
+    fab.onclick = function () { open(); };
+    function rebuild() {
+      pn.textContent = ''; var groups = {}, order = [];
+      builtin().concat(CH.list).forEach(function (c) { var g = c.group || 'Dieses Spiel'; if (!groups[g]) { groups[g] = []; order.push(g); } groups[g].push(c); });
+      order.sort(function (a, b) { return (a === 'Allgemein') - (b === 'Allgemein'); });
+      order.forEach(function (g) {
+        var h = document.createElement('h4'); h.textContent = g; pn.append(h);
+        groups[g].forEach(function (c) {
+          var row = document.createElement('div'), lab = document.createElement('span'), dis = c.when && !c.when(); row.className = 'row'; lab.textContent = c.name; if (dis) { row.style.opacity = '.45'; row.title = 'Gerade nicht möglich'; } row.append(lab);
+          if (c.type === 'toggle') {
+            var sw = document.createElement('div'), on = c.name === 'FPS anzeigen' ? !!fpsEl : !!cheatSaved(c.name); sw.className = 'sw' + (on ? ' on' : '');
+            sw.onclick = function () { if (c.when && !c.when()) return; on = !on; sw.classList.toggle('on', on); cheatSave(c.name, on); try { c.run(on); } catch (e) { console.warn(e); } }; row.append(sw);
+          } else if (c.type === 'number') {
+            var sel = document.createElement('select'); for (var v = c.min; v <= c.max + 1e-9; v += c.step) { var o = document.createElement('option'); o.value = v; o.textContent = '×' + (Math.round(v * 100) / 100); sel.append(o); }
+            sel.value = c.get ? c.get() : c.min; sel.onchange = function () { try { c.run(+sel.value); } catch (e) { console.warn(e); } }; row.append(sel);
+          } else { var b = document.createElement('button'); b.className = 'b'; b.textContent = 'Los'; b.onclick = function () { if (c.when && !c.when()) return; try { c.run(); } catch (e) { console.warn(e); } }; row.append(b); }
+          pn.append(row);
+        });
+      });
+      var n = document.createElement('div'); n.className = 'n'; n.textContent = 'Nur für Admins sichtbar. Taste F9 öffnet/schließt. Cheats gelten nur auf diesem Gerät.'; pn.append(n);
+    }
+    addEventListener('keydown', function (e) { if (e.key === 'F9') { e.preventDefault(); open(); } });
+    rebuild(); (document.body || document.documentElement).appendChild(host);
+    return { rebuild: rebuild, open: open };
+  }
+  function checkAdmin() {
+    try {
+      if (window !== window.top || GAMEID === 'hub') return;
+      var a = null; try { a = JSON.parse(localStorage.getItem('nxs_auth') || 'null'); } catch (e) { }
+      if (!a || !a.uid || !a.rt) return;
+      var done = function (ok) {
+        try { ok ? localStorage.setItem('nxs_adm', '1') : localStorage.removeItem('nxs_adm'); sessionStorage.setItem('nxs_admchk', JSON.stringify({ t: Date.now(), u: a.uid, ok: ok })); } catch (e) { }
+        if (!ok) return; CH.adm = true;
+        var start = function () { CH.ui = cheatUi(); CH.list.forEach(function (c) { if (c.type === 'toggle' && cheatSaved(c.name)) { try { c.run(true); } catch (e) { } } }); };
+        if (document.body) start(); else document.addEventListener('DOMContentLoaded', start);
+      };
+      var c = null; try { c = JSON.parse(sessionStorage.getItem('nxs_admchk') || 'null'); } catch (e) { }
+      if (c && c.u === a.uid && Date.now() - c.t < 600000) return done(!!c.ok);
+      var ask = function (tok) {
+        return fetch('https://firestore.googleapis.com/v1/projects/hub-infos/databases/(default)/documents/hubUsers/' + a.uid + '?key=AIzaSyCiMQjFS-J8J8yQKyBiod51qoAEccQjCGM', { headers: { Authorization: 'Bearer ' + tok } })
+          .then(function (r) { return r.ok ? r.json() : {}; }).then(function (d) { done(!!(d.fields && d.fields.admin && d.fields.admin.booleanValue)); });
+      };
+      if (a.idt && a.exp > Date.now() + 60000) return ask(a.idt).catch(function () { });
+      fetch('https://securetoken.googleapis.com/v1/token?key=AIzaSyCiMQjFS-J8J8yQKyBiod51qoAEccQjCGM', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: 'grant_type=refresh_token&refresh_token=' + encodeURIComponent(a.rt) })
+        .then(function (r) { return r.ok ? r.json() : Promise.reject(); }).then(function (j) { a.idt = j.id_token; a.rt = j.refresh_token || a.rt; a.exp = Date.now() + (+j.expires_in || 3600) * 1000; try { localStorage.setItem('nxs_auth', JSON.stringify(a)); } catch (e) { } return ask(a.idt); }).catch(function () { });
+    } catch (e) { }
+  }
   playTrack();
   gate();
+  setTimeout(checkAdmin, 800);
   setTimeout(function () { try { if (!noTrack()) track(); } catch (e) { } }, 1500);
   ice();   // TURN-Zugangsdaten schon beim Start holen
   watchUpdate();
