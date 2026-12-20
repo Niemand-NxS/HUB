@@ -756,6 +756,7 @@
     var b = h('div', { class: 'bd' }); panel.append(b);
     if (view.ok) b.append(h('div', { class: 'note', style: 'padding:10px 14px;color:var(--on)', text: view.ok }));
     if (isAdm === undefined) fsr('hubUsers/' + me.uid).then(function (r) { return r.ok ? r.json() : null; }).then(function (d) { var was = isAdm; isAdm = !!(d && d.fields && d.fields.admin && d.fields.admin.booleanValue); try { if (isAdm) LS.setItem('nxs_adm', '1'); else LS.removeItem('nxs_adm'); } catch (e) { } if (isAdm && was === undefined && view.v === 'fb') render(); });
+    if (isAdm && window.NXS_NET && NXS_NET.hasCheats && NXS_NET.hasCheats()) b.append(h('div', { class: 'row', onclick: function () { toggle(false); NXS_NET.openCheats(); } }, h('div', { class: 'mid' }, h('b', { text: 'Cheat-Panel' }), h('small', { text: 'Admin-Cheats für dieses Spiel' }))));
     if (isAdm) b.append(h('div', { class: 'row', onclick: function () { window.open(HUB + 'admin.html', '_blank', 'noopener'); } }, h('div', { class: 'mid' }, h('b', { text: 'Admin-Bereich' }), h('small', { text: 'Spiele, Feedback, Besucherzahlen' }))));
     FBC.forEach(function (c) { b.append(h('div', { class: 'row', onclick: function () { fbNew(c.k); } }, h('div', { class: 'mid' }, h('b', { text: c.t }), h('small', { text: c.d })))); });
   }
