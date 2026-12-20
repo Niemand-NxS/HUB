@@ -422,7 +422,7 @@
     } catch (e) { }
   }
   /* ---------- Admin-Cheats ----------
-     Nur für Admins (hubUsers/<uid>.admin = true, wird beim Laden serverseitig geprüft). Button „Admin“ unten links oder Taste F9.
+     Nur für Admins (hubUsers/<uid>.admin = true, wird beim Laden serverseitig geprüft). Button „Admin“ unten links oder Taste F2.
      Spiele melden ihre Cheats mit NXS_NET.addCheat({name, group, type:'toggle'|'button'|'number', run(wert), get(), when(), min, max, step}).
      Ohne Admin passiert nichts: addCheat merkt sich die Einträge nur. */
   var CH = { list: [], adm: false, ui: null, errs: [] };
@@ -493,9 +493,9 @@
           pn.append(row);
         });
       });
-      var n = document.createElement('div'); n.className = 'n'; n.textContent = 'Nur für Admins sichtbar. Taste F9 öffnet/schließt. Cheats gelten nur auf diesem Gerät.'; pn.append(n);
+      var n = document.createElement('div'); n.className = 'n'; n.textContent = 'Nur für Admins sichtbar. Taste F2 öffnet/schließt. Cheats gelten nur auf diesem Gerät.'; pn.append(n);
     }
-    addEventListener('keydown', function (e) { if (e.key === 'F9') { e.preventDefault(); open(); } });
+    addEventListener('keydown', function (e) { if (e.key === 'F2') { e.preventDefault(); open(); } });
     rebuild(); (document.body || document.documentElement).appendChild(host);
     return { rebuild: rebuild, open: open };
   }

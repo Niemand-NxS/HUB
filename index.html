@@ -446,4 +446,6 @@ function init(){if(!window.NXU)return setTimeout(init,150);paintFav();cont();NXU
 NXU.latestUpdate().then(t=>{const d=document.querySelector('#updl .dot');if(d)d.hidden=!(t&&t>NXU.seenUpdates())})}
 init()})();
 </script>
+<script>/* Neu laden, wenn man aus einem Spiel zurückkommt */
+addEventListener('pageshow',function(e){var n=performance.getEntriesByType&&performance.getEntriesByType('navigation')[0];if(e.persisted||(n&&n.type==='back_forward'))location.reload();});</script>
 </body></html>
