@@ -510,7 +510,7 @@
       var done = function (ok) {
         try { ok ? localStorage.setItem('nxs_adm', '1') : localStorage.removeItem('nxs_adm'); sessionStorage.setItem('nxs_admchk', JSON.stringify({ t: Date.now(), u: a.uid, ok: ok })); } catch (e) { }
         if (!ok) return; CH.adm = true;
-        var start = function () { CH.ui = cheatUi(); CH.list.forEach(function (c) { if (c.type === 'toggle' && cheatSaved(c.name)) { try { c.run(true); } catch (e) { } } }); };
+        var start = function () { CH.ui = cheatUi(); try { window.dispatchEvent(new Event('nxs-cheats')); } catch (e) { } CH.list.forEach(function (c) { if (c.type === 'toggle' && cheatSaved(c.name)) { try { c.run(true); } catch (e) { } } }); };
         if (document.body) start(); else document.addEventListener('DOMContentLoaded', start);
       };
       var c = null; try { c = JSON.parse(sessionStorage.getItem('nxs_admchk') || 'null'); } catch (e) { }

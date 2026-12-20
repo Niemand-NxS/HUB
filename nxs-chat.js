@@ -751,6 +751,7 @@
       h('button', { class: a === 'c' ? 'a' : '', text: 'Chat', onclick: function () { if (view.v !== 'list') toList(); } }),
       h('button', { class: a === 'f' ? 'a' : '', text: 'Feedback', onclick: function () { view = { v: 'fb' }; render(); } }));
   }
+  addEventListener('nxs-cheats', function () { if (open && view && view.v === 'fb' && !view.cat) render(); });
   function renderFbMenu() {
     panel.append(header('NxS Chat', 'Feedback')); panel.append(tabsEl('f'));
     var b = h('div', { class: 'bd' }); panel.append(b);
