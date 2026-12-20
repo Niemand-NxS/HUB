@@ -422,7 +422,7 @@
     } catch (e) { }
   }
   /* ---------- Admin-Cheats ----------
-     Nur für Admins (hubUsers/<uid>.admin = true, wird beim Laden serverseitig geprüft). Öffnen über NxS Chat (Feedback-Tab, „Cheat-Panel“) oder Taste F2.
+     Nur für Admins (hubUsers/<uid>.admin = true, wird beim Laden serverseitig geprüft). Öffnen über NxS Chat (Feedback-Tab, „Cheat-Panel“) oder Taste Ö.
      Spiele melden ihre Cheats mit NXS_NET.addCheat({name, group, type:'toggle'|'button'|'number', run(wert), get(), when(), min, max, step}).
      Ohne Admin passiert nichts: addCheat merkt sich die Einträge nur. */
   var CH = { list: [], adm: false, ui: null, errs: [] };
@@ -474,7 +474,7 @@
       + 'button.b{background:#2b2d31;color:#efeeeb;border:1px solid #3a3c41;border-radius:6px;padding:3px 10px;cursor:pointer}button.b:hover{border-color:#9da0a6}.sw{width:34px;height:18px;border-radius:9px;background:#3a3c41;position:relative;cursor:pointer;flex:none}.sw::after{content:"";position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:#efeeeb;transition:left .15s}.sw.on{background:#c8a27b}.sw.on::after{left:18px}'
       + 'select{background:#2b2d31;color:#efeeeb;border:1px solid #3a3c41;border-radius:6px;padding:2px 4px}.n{color:#9da0a6;font-size:11px;margin-top:6px}</style><button class="fab">Admin</button><div class="pn"></div>';
     var fab = r.querySelector('.fab'), pn = r.querySelector('.pn');
-    fab.style.display = 'none'; /* geöffnet wird über NxS Chat (Feedback-Tab) oder F2 */
+    fab.style.display = 'none'; /* geöffnet wird über NxS Chat (Feedback-Tab) oder Ö */
     ['keydown', 'keyup', 'keypress'].forEach(function (t) { host.addEventListener(t, function (e) { e.stopPropagation(); }); });
     function open(v) { var on = v === undefined ? !pn.classList.contains('on') : v; pn.classList.toggle('on', on); fab.classList.toggle('on', on); if (on && document.pointerLockElement) { try { document.exitPointerLock(); } catch (e) { } } }
     fab.onclick = function () { open(); };
@@ -496,9 +496,9 @@
           pn.append(row);
         });
       });
-      var n = document.createElement('div'); n.className = 'n'; n.textContent = 'Nur für Admins sichtbar. Öffnen: NxS Chat → Feedback → Cheat-Panel, oder Taste F2. Cheats gelten nur auf diesem Gerät.'; pn.append(n);
+      var n = document.createElement('div'); n.className = 'n'; n.textContent = 'Nur für Admins sichtbar. Öffnen: NxS Chat → Feedback → Cheat-Panel, oder Taste Ö. Cheats gelten nur auf diesem Gerät.'; pn.append(n);
     }
-    addEventListener('keydown', function (e) { if (e.key === 'F2') { e.preventDefault(); open(); } });
+    addEventListener('keydown', function (e) { if ((e.key === 'ö' || e.key === 'Ö') && !e.ctrlKey && !e.metaKey && !e.altKey) { var t = (e.composedPath && e.composedPath()[0]) || e.target; if (t && (/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) || t.isContentEditable)) return; e.preventDefault(); open(); } }, true);
     rebuild(); (document.body || document.documentElement).appendChild(host);
     return { rebuild: rebuild, open: open };
   }
