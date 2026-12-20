@@ -498,7 +498,7 @@
       });
       var n = document.createElement('div'); n.className = 'n'; n.textContent = 'Nur für Admins sichtbar. Öffnen: NxS Chat → Feedback → Cheat-Panel, oder Taste Ö. Cheats gelten nur auf diesem Gerät.'; pn.append(n);
     }
-    addEventListener('keydown', function (e) { if ((e.key === 'ö' || e.key === 'Ö') && !e.ctrlKey && !e.metaKey && !e.altKey) { var t = (e.composedPath && e.composedPath()[0]) || e.target; if (t && (/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) || t.isContentEditable)) return; e.preventDefault(); open(); } }, true);
+    addEventListener('keydown', function (e) { if ((e.key === '\u00f6' || e.key === '\u00d6') && !e.ctrlKey && !e.metaKey && !e.altKey) { var t = (e.composedPath && e.composedPath()[0]) || e.target; if (t && (/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) || t.isContentEditable)) return; e.preventDefault(); open(); } }, true);
     rebuild(); (document.body || document.documentElement).appendChild(host);
     return { rebuild: rebuild, open: open };
   }
