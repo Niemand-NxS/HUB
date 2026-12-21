@@ -35,6 +35,7 @@ footer{margin-block:72px 40px;color:var(--mute);display:flex;flex-wrap:wrap;gap:
 @media(max-width:760px){.slide{grid-template-columns:1fr;gap:16px}header img{width:62px}h1{font-size:1.7rem}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 .slide img,.card img{aspect-ratio:16/10;object-fit:cover;background:var(--soft)}
+.act .play.alt{background:transparent;color:var(--fg);border:1px solid var(--soft)}dialog .act .play:not(.alt){background:var(--pb,var(--fg));color:var(--pt,var(--bg))}.pl{position:relative;z-index:1;margin:8px 0 28px}.pl .pw{aspect-ratio:4/3;max-height:78vh;width:min(100%,calc(78vh*4/3));margin:0 auto;border-radius:10px;overflow:hidden;background:#000}.pl iframe{width:100%;height:100%;border:0;display:block}.pl .pbar{display:flex;gap:10px;justify-content:center;margin-top:10px}.pl .pbar button{background:transparent;color:var(--fg);border:1px solid var(--soft);border-radius:6px;padding:6px 14px;cursor:pointer}
 dialog{position:fixed;inset:0;width:100%;height:100%;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;background:var(--dbg);color:var(--fg);overflow:auto;overscroll-behavior:contain;--c1:#7b8cc8;--c2:#c8a27b}
 html:has(dialog[open]){overflow:hidden}
 .page{max-width:1180px;margin:auto;padding:0 20px 40px;display:grid;grid-template-columns:1.5fr 1fr;gap:32px;align-items:start}
@@ -207,7 +208,7 @@ document.documentElement.classList.add('js');
 const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){const t=e.target;const sib=[...t.parentElement.children].filter(x=>!x.classList.contains('in')&&x.getBoundingClientRect().top<innerHeight);t.style.setProperty('--i',Math.max(0,sib.indexOf(t))%4);t.classList.add('in');io.unobserve(t)}}),{threshold:.12,rootMargin:'0px 0px -6% 0px'});
 document.querySelectorAll('.reveal').forEach(e=>io.observe(e));
 })();
-</script><dialog id="d" aria-labelledby="dt"><div class="blobs" aria-hidden="true"><i></i><i></i><i></i></div><div class="page"><div class="top"><button class="x">← Zurück</button></div><img id="di" alt=""><div class="info"><small id="dk"></small><h2 id="dt"></h2><small id="du"></small><div class="tags" id="dtg"></div><div class="act"><a class="play" id="da">Spielen</a><a id="dg">Code ansehen</a></div></div><section class="more"><div><h3>Über das Spiel</h3><div id="dp"></div></div><div><h3>Features</h3><ul id="dl"></ul><h3>Steuerung</h3><ul id="dc"></ul></div></section><section class="recs" id="dr" hidden><h3>Rekorde</h3><div id="drl"></div></section><section class="shots"><h3>Screenshots</h3><div class="car"><button class="nav" data-d="-1" aria-label="Vorheriges Bild">‹</button><div id="ds" tabindex="0" aria-label="Screenshots, seitlich wischen"></div><button class="nav" data-d="1" aria-label="Nächstes Bild">›</button><div class="pips" id="dpips"></div></div></section></div></dialog>
+</script><dialog id="d" aria-labelledby="dt"><div class="blobs" aria-hidden="true"><i></i><i></i><i></i></div><div class="page"><div class="top"><button class="x">← Zurück</button></div><img id="di" alt=""><div class="info"><small id="dk"></small><h2 id="dt"></h2><small id="du"></small><div class="tags" id="dtg"></div><div class="act"><a class="play" id="dpl" href="#" hidden>▶ Hier spielen</a><a class="play" id="da">Spielen</a><a id="dg">Code ansehen</a></div></div><section class="pl" id="dpf" hidden><div class="pw"><iframe id="dfr" title="Scratch-Spiel" allow="fullscreen; gamepad; autoplay; clipboard-write" allowfullscreen referrerpolicy="no-referrer"></iframe></div><div class="pbar"><button type="button" id="dfs">Vollbild</button><button type="button" id="dfx">Player schließen</button></div></section><section class="more"><div><h3>Über das Spiel</h3><div id="dp"></div></div><div><h3>Features</h3><ul id="dl"></ul><h3>Steuerung</h3><ul id="dc"></ul></div></section><section class="recs" id="dr" hidden><h3>Rekorde</h3><div id="drl"></div></section><section class="shots"><h3>Screenshots</h3><div class="car"><button class="nav" data-d="-1" aria-label="Vorheriges Bild">‹</button><div id="ds" tabindex="0" aria-label="Screenshots, seitlich wischen"></div><button class="nav" data-d="1" aria-label="Nächstes Bild">›</button><div class="pips" id="dpips"></div></div></section></div></dialog>
 <script>
 const EXT={'hockey-shop':{du:'Spiel von Finn · kein HUB-Konto',code:'https://github.com/hockeygames79/hockey-shop'},'airhockey':{du:'Spiel von Finn · kein HUB-Konto',code:'https://github.com/hockeygames79/airhockey'}};
 for(const k of ['glutgruft','ragdoll','pengp','wordrain','taktwerk'])EXT['sc-'+k]={du:'Scratch-Projekt von NxS'};
@@ -245,14 +246,14 @@ g('dp').replaceChildren(...x[0].split('\n\n').map(t=>Object.assign(document.crea
 g('dl').replaceChildren(...x[1].map(li));g('dc').replaceChildren(...x[2].map(li));g('dc').previousElementSibling.hidden=!x[2].length;g('dc').hidden=!x[2].length;
 const sh=d.querySelector('.shots');sh.hidden=false;const ds=g('ds'),pips=g('dpips');ds.replaceChildren();pips.replaceChildren();ds.scrollLeft=0;
 const COL={SnowBrawl:['#c8323a','#4a78b0'],SlimeBound:['#6b4a2b','#4f8a3c'],RTG:['#d9822b','#4a78b0'],'Zug-Sim':['#4f8f78','#c9a24a'],Ideallinie:['#d39a24','#c2402f'],surfer:['#6d4fd0','#b79df2'],SPYDER:['#1f3d82','#b4bcc8'],Atemius:['#3aa7b8','#7a5cd6'],'ATEMIUS-Core':['#2aa3b5','#5b6bd6'],BrickBound:['#d9453a','#e6b422'],PolyTerra:['#5da76b','#6fb4d8'],'VOID-DRIFTER-NxS':['#6a5cd6','#3a7bd5'],'ATLAS-Space-Exploration':['#4a7fd1','#c98a4a'],'Neon-Flight':['#3a7bd5','#c8508a']};
-const sth=a.querySelector('.sth'),cc=sth?[getComputedStyle(sth).getPropertyValue('--c1').trim(),getComputedStyle(sth).getPropertyValue('--c2').trim()]:(COL[r]||['#7b8cc8','#c8a27b']);d.style.setProperty('--c1',cc[0]);d.style.setProperty('--c2',cc[1]);
+const sth=a.querySelector('.sth'),cc=sth?[getComputedStyle(sth).getPropertyValue('--c1').trim(),getComputedStyle(sth).getPropertyValue('--c2').trim()]:(COL[r]||['#7b8cc8','#c8a27b']);d.style.setProperty('--c1',cc[0]);d.style.setProperty('--c2',cc[1]);window.infoTheme&&infoTheme(a);
 Promise.all([1,2,3,4,5,6,7,8].map(i=>new Promise(ok=>{const m=new Image();m.alt='Screenshot '+i+' aus '+g('dt').textContent;m.onload=()=>ok(m);m.onerror=()=>ok(null);m.src=a.dataset.sl?'scratch/'+a.dataset.sl+'-'+i+'.jpg':a.dataset.k?'shots/'+r+'-'+i+'.jpg':'https://raw.githubusercontent.com/Niemand-NxS/'+r+'/HEAD/screenshot'+i+'.jpg'}))).then(ims=>{if(current!=r)return;ims=ims.filter(Boolean);if(!ims.length){sh.hidden=true;return}ds.replaceChildren(...ims);
 ims.forEach((m,i)=>{const p=document.createElement('button');p.setAttribute('aria-label','Bild '+(i+1));p.onclick=()=>ds.scrollTo({left:m.offsetLeft-ds.offsetLeft-(ds.clientWidth-m.clientWidth)/2});pips.append(p)});
 const nv=sh.querySelectorAll('.nav');nv.forEach(n=>n.hidden=ims.length<2);pips.hidden=ims.length<2;
 const upd=()=>{const c=ds.scrollLeft+ds.clientWidth/2;let k=0,best=1e9;ims.forEach((m,i)=>{const dd=Math.abs(m.offsetLeft-ds.offsetLeft+m.clientWidth/2-c);if(dd<best){best=dd;k=i}});[...pips.children].forEach((p,i)=>p.setAttribute('aria-current',i==k));nv[0].style.opacity=k?1:.35;nv[1].style.opacity=k<ims.length-1?1:.35};
 ds.onscroll=upd;upd();nv.forEach(n=>n.onclick=()=>ds.scrollBy({left:+n.dataset.d*ds.clientWidth*.8}));ds.onkeydown=e=>{if(e.key=='ArrowRight'||e.key=='ArrowLeft'){e.preventDefault();ds.scrollBy({left:(e.key=='ArrowRight'?1:-1)*ds.clientWidth*.8})}}})
 if(EXT[r]){current=r;g('du').textContent=EXT[r].du;g('dr').hidden=true}else{lastUpdate(r);records(r)}
-if(a.dataset.sl){g('da').href='https://scratch.mit.edu/projects/'+a.dataset.id+'/';g('da').textContent='Auf Scratch spielen';g('dg').href='https://turbowarp.org/'+a.dataset.id;g('dg').textContent='In TurboWarp öffnen'}else{g('da').textContent='Spielen';g('dg').textContent='Code ansehen';g('da').href=a.href;g('dg').href=EXT[r]?EXT[r].code:'https://github.com/Niemand-NxS/'+r}g('da').target=a.dataset.k?'_blank':'';g('da').rel='noopener';g('dg').target=a.dataset.sl||EXT[r]?'_blank':'';g('dg').rel='noopener';morphOpen(a)});document.querySelectorAll('.card,.slide').forEach(window.attachCard);
+window.setPlayer&&setPlayer(a.dataset.sl?a.dataset.id:null,r);if(a.dataset.sl){g('da').href='https://scratch.mit.edu/projects/'+a.dataset.id+'/';g('da').classList.add('alt');g('da').textContent='Auf Scratch spielen';g('dg').href='https://turbowarp.org/'+a.dataset.id;g('dg').textContent='In TurboWarp öffnen'}else{g('da').classList.remove('alt');g('da').textContent='Spielen';g('dg').textContent='Code ansehen';g('da').href=a.href;g('dg').href=EXT[r]?EXT[r].code:'https://github.com/Niemand-NxS/'+r}g('da').target=a.dataset.k?'_blank':'';g('da').rel='noopener';g('dg').target=a.dataset.sl||EXT[r]?'_blank':'';g('dg').rel='noopener';morphOpen(a)});document.querySelectorAll('.card,.slide').forEach(window.attachCard);
 const TIME=t=>Math.floor(t/60)+':'+(t%60).toFixed(3).padStart(6,'0'),MIN=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0'),PTS=t=>Math.round(t).toLocaleString('de-DE'),SC=t=>Math.round(t)+' / 100';
 const BOARDS={
 Ideallinie:[['Waldpark','ideallinie-waldpark',1,TIME],['Küstenring','ideallinie-kuestenring',1,TIME],['Alpenpass','ideallinie-alpenpass',1,TIME],['Nürburgring GP','ideallinie-nuerburgring-gp',1,TIME],['Nordschleife','ideallinie-nordschleife',1,TIME]],
@@ -448,4 +449,22 @@ init()})();
 </script>
 <script>/* Neu laden, wenn man aus einem Spiel zurückkommt */
 addEventListener('pageshow',function(e){var n=performance.getEntriesByType&&performance.getEntriesByType('navigation')[0];if(e.persisted||(n&&n.type==='back_forward'))location.reload();});</script>
+<script>
+/* Info-Seite: eigene Farben (Admin) und eingebetteter Scratch-Player */
+(()=>{const d=document.getElementById('d'),$=i=>document.getElementById(i);
+function lum(h){const n=parseInt(h.slice(1),16),f=v=>{v/=255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4)};return .2126*f(n>>16)+.7152*f(n>>8&255)+.0722*f(n&255)}
+const keys=['--dbg','--fg','--bg','--mute','--soft','--pb','--pt'];
+window.infoTheme=a=>{keys.forEach(k=>d.style.removeProperty(k));const li=a.closest('li'),o=(li&&li._o)||{},ok=v=>/^#[0-9a-f]{6}$/i.test(v||'');
+if(ok(o.ic1))d.style.setProperty('--c1',o.ic1);if(ok(o.ic2))d.style.setProperty('--c2',o.ic2);
+if(ok(o.ibg)){const dk=lum(o.ibg)<.4;d.style.setProperty('--dbg',o.ibg);d.style.setProperty('--fg',dk?'#f4f2ee':'#17181a');d.style.setProperty('--bg',o.ibg);d.style.setProperty('--mute',dk?'#b3b5ba':'#5f6368');d.style.setProperty('--soft',dk?'rgba(255,255,255,.18)':'rgba(0,0,0,.18)')}
+if(ok(o.iac)){d.style.setProperty('--pb',o.iac);d.style.setProperty('--pt',lum(o.iac)<.45?'#fff':'#111')}};
+let cur=null;
+function stop(){$('dfr').src='about:blank';$('dpf').hidden=true}
+window.setPlayer=(id,key)=>{stop();cur=id;$('dpl').hidden=!id;$('dpl').dataset.k=key||''};
+$('dpl').addEventListener('click',e=>{e.preventDefault();if(!cur)return;$('dfr').src='https://turbowarp.org/'+cur+'/embed';$('dpf').hidden=false;try{window.bump&&bump($('dpl').dataset.k,2)}catch(x){}setTimeout(()=>$('dpf').scrollIntoView({behavior:'smooth',block:'center'}),50)});
+$('dfx').onclick=stop;
+$('dfs').onclick=()=>{const f=$('dfr');(f.requestFullscreen||f.webkitRequestFullscreen||function(){}).call(f)};
+d.addEventListener('close',stop);
+})();
+</script>
 </body></html>
