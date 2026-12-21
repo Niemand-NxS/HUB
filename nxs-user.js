@@ -88,7 +88,10 @@
       var l = [].slice.call(d.querySelectorAll('.grid li')).map(function (li) {
         var a = li.querySelector('a.card'); if (!a) return null; var href = a.getAttribute('href'), im = a.querySelector('img'), sp = li.querySelector('.meta span');
         return { k: href.split('?')[0].split('/').filter(Boolean).pop().toLowerCase(), title: a.querySelector('h3').textContent, thumb: im ? new URL(im.getAttribute('src'), HUB).href : '', url: href, cat: sp ? sp.textContent : '' };
-      }).filter(Boolean);
+      }).filter(Boolean).concat([].slice.call(d.querySelectorAll('#scr li')).map(function (li) {
+        var a = li.querySelector('a.card'); if (!a || !a.dataset.k) return null; var im = a.querySelector('.sth img');
+        return { k: a.dataset.k.toLowerCase(), title: a.querySelector('h3').textContent, thumb: im ? new URL(im.getAttribute('src'), HUB).href : '', url: a.getAttribute('href'), cat: 'Scratch' };
+      }).filter(Boolean));
       try { SS.setItem('nxs_gl', JSON.stringify({ t: now(), l: l })); } catch (e) { } return l;
     });
     glP = Promise.all([base, cfg()]).then(function (a) {

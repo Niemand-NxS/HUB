@@ -162,8 +162,8 @@ html.nosnow #snowc,html.nosnow .card::before,html.nosnow .slide .himg::before{di
 .sgrid .meta a+a{margin-left:14px}.sgrid .meta span{margin-right:auto}
 .tags{--c1:#7b8cc8;--c2:#c8a27b;--tc1:#4a5a9c;--tc2:#86602f;--tx:#b3262e;display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 0;padding:0}@media(prefers-color-scheme:dark){.tags{--tc1:#9fb0ea;--tc2:#dcb78d;--tx:#f08a80}}.tg{border:1px solid var(--soft);background:transparent;color:var(--mute);border-radius:999px;padding:2px 10px;font:inherit;font-size:.78rem;line-height:1.5;cursor:pointer}button.tg:hover{color:var(--fg);border-color:var(--mute)}.tg.b{border-color:var(--tc2);color:var(--tc2);font-weight:600}.tg.o{background:var(--fg);color:var(--bg);border-color:var(--fg)}.tg.f{border-color:var(--tc2);color:var(--tc2)}.tg.n{background:var(--c2);color:#161719;border-color:var(--c2);font-weight:600}.tg.u{border-color:var(--tc1);color:var(--tc1)}.tg.x{border-color:var(--tx);color:var(--tx)}#dtg{margin:10px 0 0}.ext{display:inline-block;margin:8px 0 0!important;padding:3px 10px;border-radius:999px;background:var(--soft);font-size:.8rem;color:var(--mute)}
 dialog.sc .page>#di{aspect-ratio:4/3}dialog.sc h2{font-size:clamp(1.8rem,4vw,3rem)}dialog.sc .car #ds img{aspect-ratio:4/3}.note{margin-top:14px;padding:10px 14px;border-radius:6px;background:var(--soft);font-size:.92rem}
-.grid li.off{display:none!important}.grid li.wt a.card{opacity:.55;filter:grayscale(.6)}.tg.w{border-color:var(--tx);color:var(--tx);font-weight:600}
-.grid li{position:relative}.fav{position:absolute;top:8px;right:8px;z-index:3;width:34px;height:34px;border-radius:50%;border:0;background:rgba(18,19,21,.55);color:#fff;font-size:18px;line-height:34px;padding:0;cursor:pointer}.fav[aria-pressed=true]{color:#f0b35a}.fav:hover{background:rgba(18,19,21,.8)}header .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#c8323a;margin-left:5px;vertical-align:middle}header .dot[hidden]{display:none}.cont{margin:0 0 18px}.cont h2{font-size:1.1rem;margin:0 0 8px}.cont .row{display:flex;gap:12px;overflow-x:auto;padding-bottom:6px;scroll-snap-type:x proximity}.cont a{flex:0 0 150px;text-decoration:none;color:inherit;scroll-snap-align:start}.cont img{width:150px;aspect-ratio:16/10;object-fit:cover;border-radius:6px;background:var(--soft);display:block}.cont b{display:block;font-size:.9rem;margin-top:4px;line-height:1.25}.cont small{color:var(--mute)}
+.grid li.off,.sgrid li.off{display:none!important}.grid li.wt a.card,.sgrid li.wt a.card{opacity:.55;filter:grayscale(.6)}.tg.w{border-color:var(--tx);color:var(--tx);font-weight:600}
+.grid li,.sgrid li{position:relative}.fav{position:absolute;top:8px;right:8px;z-index:3;width:34px;height:34px;border-radius:50%;border:0;background:rgba(18,19,21,.55);color:#fff;font-size:18px;line-height:34px;padding:0;cursor:pointer}.fav[aria-pressed=true]{color:#f0b35a}.fav:hover{background:rgba(18,19,21,.8)}header .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#c8323a;margin-left:5px;vertical-align:middle}header .dot[hidden]{display:none}.cont{margin:0 0 18px}.cont h2{font-size:1.1rem;margin:0 0 8px}.cont .row{display:flex;gap:12px;overflow-x:auto;padding-bottom:6px;scroll-snap-type:x proximity}.cont a{flex:0 0 150px;text-decoration:none;color:inherit;scroll-snap-align:start}.cont img{width:150px;aspect-ratio:16/10;object-fit:cover;border-radius:6px;background:var(--soft);display:block}.cont b{display:block;font-size:.9rem;margin-top:4px;line-height:1.25}.cont small{color:var(--mute)}
 </style></head><body><div class="w">
 <header><img src="nxs.png" alt="NxS"><h1>HUB</h1><button id="accb">Anmelden</button><button id="snowb" aria-pressed="true" title="Schnee an/aus">❄ Schnee</button><a href="updates.html" id="updl">Updates<i class="dot" hidden></i></a><a href="profile.html">Profil</a></header>
 <main><section class="hero" id="hero" aria-label="Empfohlen"><div class="blobs" aria-hidden="true"><i></i><i></i><i></i></div><a class="slide" id="hs" href="#"><div class="himg"><img id="hi" alt="" width="640" height="400"></div><div class="htx"><span class="kick" id="hk"></span><h2 id="ht"></h2><p id="hp"></p><span class="hbtn"><b>Jetzt spielen</b><em>Mehr erfahren</em></span></div></a></section>
@@ -400,9 +400,17 @@ const parse=d=>{const o={};for(const k in d.fields||{})o[k]=val(d.fields[k]);ret
 const CATN={renn:'Fahren',all:'Weltraum',action:'Action',bau:'Bauen & Welten'};
 const hue=s=>{let h=0;for(const c of s)h=(h*31+c.charCodeAt(0))%360;return h};
 function apply(c){if(!c)return;const G=c.games||{},C=c.config||{};
-const grid=document.querySelector('.grid');if(!grid)return;
-const lis=()=>[...grid.querySelectorAll('li')];
+const grid=document.querySelector('.grid');if(!grid)return;const sgrid=document.getElementById('scr');
+const lis=()=>[...grid.querySelectorAll('li'),...(sgrid?sgrid.querySelectorAll('li'):[])];
 for(const k in G){const o=G[k];if(!o.custom||lis().some(l=>{const a=l.querySelector('a.card');return a&&tagKey(a)===k}))continue;
+if(o.kind==='scratch'&&sgrid){const id=String(o.sid||'').replace(/\D/g,''),hh2=hue(k),li=document.createElement('li');li.dataset.s=(o.title||k).toLowerCase();
+const a=document.createElement('a');a.className='card';a.dataset.k=k;a.dataset.sl=k;a.dataset.id=id;a.href=o.url||('https://scratch.mit.edu/projects/'+id+'/');
+const st=document.createElement('span');st.className='sth';st.style.cssText='--c1:'+(o.ic1||'hsl('+hh2+',45%,32%)')+';--c2:'+(o.ic2||'hsl('+((hh2+40)%360)+',55%,52%)');const bb=document.createElement('b');bb.textContent=o.title||k;st.append(bb);
+if(o.thumb){const im=document.createElement('img');im.alt='';im.width=800;im.height=600;im.src=o.thumb;im.onerror=()=>{im.style.display='none'};st.append(im)}
+const h3=document.createElement('h3');h3.textContent=o.title||k;const pp=document.createElement('p');pp.textContent=o.desc||'';a.append(st,h3,pp);
+const m=document.createElement('p');m.className='meta';const sp=document.createElement('span');sp.textContent='Scratch';m.append(sp);
+const l1=document.createElement('a');l1.href=a.href;l1.textContent='Scratch';const l2=document.createElement('a');l2.href='https://turbowarp.org/'+id;l2.textContent='TurboWarp';m.append(l1,l2);
+li.append(a,m);sgrid.append(li);window.attachCard&&window.attachCard(a);continue}
 const li=document.createElement('li'),cat=o.cat||'action';li.className='in';li.dataset.c=cat;li.dataset.s=(o.title||k).toLowerCase();
 const a=document.createElement('a');a.className='card';a.dataset.k=k;a.href=o.url||'#';const im=document.createElement('img');im.alt='';im.width=640;im.height=400;im.src=o.thumb||'';a.append(im);const h3=document.createElement('h3');h3.textContent=o.title||k;const p=document.createElement('p');p.textContent=o.desc||'';a.append(h3,p);
 const m=document.createElement('p');m.className='meta';const sp=document.createElement('span');sp.textContent=CATN[cat]||'Spiel';m.append(sp);
@@ -411,9 +419,9 @@ li.append(a,m);grid.append(li);window.attachCard&&window.attachCard(a)}
 const heroList=[];
 for(const l of lis()){const a=l.querySelector('a.card');if(!a)continue;const k=tagKey(a),o=G[k];if(!o)continue;
 const orig=a.dataset.k||a.getAttribute('href').split('?')[0].split('/').filter(Boolean).pop();
-if(o.title){const h=a.querySelector('h3');h.textContent=o.title;a.setAttribute('aria-label',o.title)}
+if(o.title){const h=a.querySelector('h3');h.textContent=o.title;a.setAttribute('aria-label',o.title);const sb=a.querySelector('.sth b');if(sb)sb.textContent=o.title}
 if(o.desc){const p=a.querySelector('p');if(p)p.textContent=o.desc}
-if(o.thumb){const im=a.querySelector('img');if(im){im.onerror=null;im.src=o.thumb}}
+if(o.thumb){const im=a.querySelector('img');if(im){im.onerror=null;im.style.display='';im.src=o.thumb}}
 if(o.url&&o.custom)a.href=o.url;
 if(Array.isArray(o.tags)){TAGS[k]=o.tags}
 const sp=l.querySelector('.meta span');if(sp){const base=(sp.dataset.b||(sp.dataset.b=sp.textContent));sp.textContent=base+(o.version?' · v'+String(o.version).replace(/^v/i,''):'')}
@@ -423,7 +431,7 @@ if(o.status==='maintenance'){TAGS[k]=['Wartung'].concat((TAGS[k]||[]).filter(x=>
 if(l.dataset.c&&o.cat&&o.cat!==l.dataset.c){l.dataset.c=o.cat;if(sp)sp.dataset.b=CATN[o.cat]||sp.dataset.b}
 l._k=k;l._o=o;l._a=a}
 /* Reihenfolge */
-const ord=C.order||[];if(ord.length){const by={};lis().forEach(l=>{const a=l.querySelector('a.card');if(a)by[tagKey(a)]=l});const rest=lis().filter(l=>!ord.includes(l._k||(l.querySelector('a.card')?tagKey(l.querySelector('a.card')):'')));ord.forEach(k=>by[k]&&grid.append(by[k]));rest.forEach(l=>grid.append(l))}
+const ord=C.order||[];if(ord.length){[grid,sgrid].forEach(ct=>{if(!ct)return;const items=[...ct.querySelectorAll('li')],key=l=>l._k||(l.querySelector('a.card')?tagKey(l.querySelector('a.card')):''),by={};items.forEach(l=>by[key(l)]=l);const rest=items.filter(l=>!ord.includes(key(l)));ord.forEach(k=>by[k]&&ct.append(by[k]));rest.forEach(l=>ct.append(l))})}
 /* Empfohlen (Hero) */
 const feat=C.featured||[];if(feat.length){const H=[];for(const k of feat){const l=lis().find(x=>x._k===k||(x.querySelector('a.card')&&tagKey(x.querySelector('a.card'))===k));if(!l||l.classList.contains('off'))continue;const a=l.querySelector('a.card'),o=G[k]||{},repo=a.getAttribute('href').split('/').filter(Boolean).pop();
 const hh=hue(k);H.push([repo,a.querySelector('h3').textContent,a.querySelector('p').textContent,(CATN[l.dataset.c]||'Spiel'),o.c1||(k==='snowbrawl'?'#c8323a':'hsl('+hh+',45%,52%)'),o.c2||(k==='snowbrawl'?'#f7f3ea':'hsl('+((hh+40)%360)+',40%,60%)'),a.href,a.querySelector('img').src])}
@@ -437,7 +445,7 @@ Promise.all([fetch(FS+'hubGames?pageSize=200&key='+KEY).then(r=>r.ok?r.json():{}
 </script>
 <script>
 /* Favoriten (Herz auf der Karte), „Weiterspielen“-Reihe und Update-Punkt */
-(()=>{function paintFav(){if(!window.NXU)return;const fv=NXU.favs();document.querySelectorAll('.grid li').forEach(l=>{const a=l.querySelector('a.card');if(!a)return;const k=tagKey(a);let b=l.querySelector('.fav');if(!b){b=document.createElement('button');b.type='button';b.className='fav';b.textContent='★';b.onclick=e=>{e.preventDefault();e.stopPropagation();NXU.toggleFav(k);paintFav();if(f=='fav')show()};l.append(b)}const on=fv.includes(k);b.setAttribute('aria-pressed',on);b.title=on?'Aus Favoriten entfernen':'Zu Favoriten';b.setAttribute('aria-label',b.title+': '+a.querySelector('h3').textContent)})}
+(()=>{function paintFav(){if(!window.NXU)return;const fv=NXU.favs();document.querySelectorAll('.grid li,.sgrid li').forEach(l=>{const a=l.querySelector('a.card');if(!a)return;const k=tagKey(a);let b=l.querySelector('.fav');if(!b){b=document.createElement('button');b.type='button';b.className='fav';b.textContent='★';b.onclick=e=>{e.preventDefault();e.stopPropagation();NXU.toggleFav(k);paintFav();if(f=='fav')show()};l.append(b)}const on=fv.includes(k);b.setAttribute('aria-pressed',on);b.title=on?'Aus Favoriten entfernen':'Zu Favoriten';b.setAttribute('aria-label',b.title+': '+a.querySelector('h3').textContent)})}
 window.paintFav=paintFav;
 async function cont(){const r=NXU.recent(8);let host=document.getElementById('cont');if(!r.length){host&&host.remove();return}const gl=await NXU.games(),by={};gl.forEach(g=>by[g.k]=g);const rows=r.filter(x=>by[x.k]);if(!rows.length)return;
 if(!host){host=document.createElement('section');host.id='cont';host.className='cont';document.querySelector('.bar').before(host)}
