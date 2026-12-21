@@ -479,7 +479,7 @@
     function open(v) { var on = v === undefined ? !pn.classList.contains('on') : v; pn.classList.toggle('on', on); fab.classList.toggle('on', on); if (on && document.pointerLockElement) { try { document.exitPointerLock(); } catch (e) { } } }
     fab.onclick = function () { open(); };
     function rebuild() {
-      pn.textContent = ''; var groups = {}, order = [];
+      pn.textContent = ''; var xb = document.createElement('button'); xb.textContent = '\u2715'; xb.title = 'Schlie\u00dfen'; xb.setAttribute('aria-label', 'Schlie\u00dfen'); xb.style.cssText = 'position:sticky;top:0;float:right;z-index:2;width:28px;height:28px;padding:0;border:1px solid #3a3c41;border-radius:6px;background:#2b2d31;color:#efeeeb;font-size:14px;cursor:pointer'; xb.onclick = function () { open(false); }; pn.append(xb); var groups = {}, order = [];
       builtin().concat(CH.list).forEach(function (c) { var g = c.group || 'Dieses Spiel'; if (!groups[g]) { groups[g] = []; order.push(g); } groups[g].push(c); });
       order.sort(function (a, b) { return (a === 'Allgemein') - (b === 'Allgemein'); });
       order.forEach(function (g) {
