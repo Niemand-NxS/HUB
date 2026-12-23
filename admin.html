@@ -113,7 +113,7 @@ function showT(a){var rows=a.filter(function(x){return x.document}).map(function
 var HUBU='https://niemand-nxs.github.io/HUB/',FSB='https://firestore.googleapis.com/v1/projects/hub-infos/databases/(default)/documents/';
 var base=null,G={},CFG={order:[],featured:[]},gm=document.getElementById('gm'),editK=null,newG=false,gq='';
 var TAGSUG=['Multiplayer','Singleplayer','3D','2D','Early Beta','Christmas','Survival','Simulation','Arcade','Endless','Space','Creative','NxS Original','By Finn'];
-var CATS={action:'Action',renn:'Fahren',all:'Weltraum',bau:'Bauen & Welten'};
+var CATS={action:'Action',renn:'Fahren',all:'Weltraum',bau:'Bauen & Welten',sport:'Sport',arcade:'Arcade',abenteuer:'Abenteuer',sim:'Simulation'};
 function toast(t){var e=el('div','toast',t);document.body.append(e);setTimeout(function(){e.remove()},2200)}
 function val(f){return f==null?undefined:f.stringValue!=null?f.stringValue:f.booleanValue!=null?f.booleanValue:f.integerValue!=null?+f.integerValue:f.arrayValue?(f.arrayValue.values||[]).map(val):undefined}
 function parseDoc(d){var o={};Object.keys(d.fields||{}).forEach(function(k){o[k]=val(d.fields[k])});return o}
