@@ -388,7 +388,7 @@ $('dfs').onclick=()=>{const f=$('dfr');(f.requestFullscreen||f.webkitRequestFull
 d.addEventListener('close',stop);
 })();
 </script>
-<style>#santa{position:fixed;left:0;top:12vh;width:min(520px,78vw);pointer-events:none;z-index:50;transform:translateX(-110%);animation:santa 26s linear 1.5s infinite}
+<style>#santa{position:fixed;left:0;top:12vh;width:min(240px,42vw);pointer-events:none;z-index:50;transform:translateX(-110%);animation:santa 26s linear 1.5s infinite}
 @keyframes santa{0%{transform:translate(-110%,0)}12%{transform:translate(10vw,-3vh)}24%{transform:translate(40vw,2vh)}36%{transform:translate(70vw,-3vh)}48%,100%{transform:translate(110vw,0)}}
 @media(prefers-reduced-motion:reduce){#santa{display:none}}</style>
 <script>(()=>{const d=new Date(),m=d.getMonth();if(!(m===11||(m===0&&d.getDate()<=6)))return;const s=new Image();s.id='santa';s.alt='';s.src='santa.webp';document.body.append(s)})();</script>
