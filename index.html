@@ -54,12 +54,12 @@ html:has(dialog[open]){overflow:hidden}
 .teaser p{margin:0;color:var(--mute)}
 .tart b{position:relative;top:-12%;white-space:nowrap;font-size:clamp(1.2rem,2.6vw,1.9rem);font:800 clamp(1.2rem,2.6vw,1.9rem)/1 "Barlow Condensed",sans-serif;letter-spacing:.1em;text-transform:uppercase;background:var(--bg);padding:6px 14px;max-width:92%;border-radius:4px}
 .blobs{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:0}
-.blobs i{position:absolute;width:70vmax;height:70vmax;filter:blur(90px);opacity:.5;border-radius:42% 58% 63% 37%/45% 35% 65% 55%;animation:blob 22s ease-in-out infinite alternate}
+.blobs i{position:absolute;width:70vmax;height:70vmax;opacity:.5;border-radius:50%;animation:blob 22s ease-in-out infinite alternate}
 @media(prefers-color-scheme:dark){.blobs i{opacity:.38}}
-.blobs i:nth-child(1){background:var(--c1);left:-22vmax;top:-26vmax}
-.blobs i:nth-child(2){background:var(--c2);right:-26vmax;top:8vmax;animation-delay:-8s;animation-duration:27s}
-.blobs i:nth-child(3){background:var(--c1);left:12vmax;bottom:-40vmax;opacity:.32;animation-delay:-14s;animation-duration:31s}
-@keyframes blob{0%{border-radius:42% 58% 63% 37%/45% 35% 65% 55%;transform:translate(0,0) rotate(0)}50%{border-radius:60% 40% 35% 65%/55% 60% 40% 45%;transform:translate(4vmax,3vmax) rotate(25deg)}100%{border-radius:38% 62% 52% 48%/62% 42% 58% 38%;transform:translate(-3vmax,5vmax) rotate(-15deg)}}
+.blobs i:nth-child(1){background:radial-gradient(closest-side,var(--c1),transparent);left:-22vmax;top:-26vmax}
+.blobs i:nth-child(2){background:radial-gradient(closest-side,var(--c2),transparent);right:-26vmax;top:8vmax;animation-delay:-8s;animation-duration:27s}
+.blobs i:nth-child(3){background:radial-gradient(closest-side,var(--c1),transparent);left:12vmax;bottom:-40vmax;opacity:.32;animation-delay:-14s;animation-duration:31s}
+@keyframes blob{to{transform:translate(4vmax,3vmax) scale(1.08)}}
 @media(prefers-reduced-motion:reduce){.blobs i{animation:none}}
 .page{position:relative;z-index:1}
 .shots>.car{display:block;position:relative}.car #ds{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-behavior:smooth;scrollbar-width:none;padding:2px 0 6px;-webkit-overflow-scrolling:touch}.car #ds::-webkit-scrollbar{display:none}
@@ -69,7 +69,7 @@ html:has(dialog[open]){overflow:hidden}
 .pips{display:flex;justify-content:center;gap:8px;margin-top:10px}.pips button{width:9px;height:9px;padding:0;border-radius:50%;background:var(--mute);opacity:.35;box-shadow:none}.pips button[aria-current=true]{opacity:1;background:var(--fg);width:22px;border-radius:5px}
 .hero{position:relative;overflow:hidden;border-radius:16px;background:var(--dbg);padding:clamp(18px,4vw,44px);--c1:#7b8cc8;--c2:#c8a27b;transition:opacity .18s}
 .hero.swap .slide{opacity:0;transform:translateY(8px)}
-.hero .blobs{position:absolute;z-index:0}.hero .blobs i{width:46vmax;height:46vmax;filter:blur(70px);opacity:.55}.hero .blobs i:nth-child(1){left:-10vmax;top:-20vmax}.hero .blobs i:nth-child(2){right:-12vmax;top:-6vmax}.hero .blobs i:nth-child(3){left:30%;bottom:-34vmax}
+.hero .blobs{position:absolute;z-index:0}.hero .blobs i{width:58vmax;height:58vmax;opacity:.75}.hero .blobs i:nth-child(1){left:-10vmax;top:-20vmax}.hero .blobs i:nth-child(2){right:-12vmax;top:-6vmax}.hero .blobs i:nth-child(3){left:30%;bottom:-34vmax}
 .hero .slide{position:relative;z-index:1;display:grid;grid-template-columns:1.25fr 1fr;gap:clamp(20px,4vw,56px);align-items:center;transition:opacity .18s,transform .18s}
 .hero .himg img{border-radius:12px;box-shadow:0 24px 60px rgba(0,0,0,.28);transform:rotate(-1.6deg);transition:transform .35s;aspect-ratio:16/10;object-fit:cover;background:var(--soft)}
 .hero .slide:hover .himg img{transform:rotate(0) scale(1.015)}
@@ -92,14 +92,14 @@ html{scroll-behavior:smooth}
 .grid li.re{animation:rise .6s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i,0)*45ms)}
 .card img{transition:transform .5s cubic-bezier(.2,.8,.2,1),box-shadow .5s}.card:hover img,.card:focus-visible img{box-shadow:0 18px 36px rgba(0,0,0,.2)}
 button,.hbtn b,.tabs button{transition:background .25s,color .25s,box-shadow .25s,transform .25s}.hero .slide b{transition:transform .3s cubic-bezier(.2,.8,.2,1)}.hero .slide:hover b{transform:translateX(4px)}
-dialog[open]{animation:dIn .45s cubic-bezier(.2,.8,.2,1)}dialog.out{animation:dOut .22s ease-in forwards}
-dialog[open] .page>*{animation:rise .7s cubic-bezier(.2,.8,.2,1) both}
-dialog[open] .page>:nth-child(2){animation-delay:.06s}dialog[open] .page>:nth-child(3){animation-delay:.12s}dialog[open] .page>:nth-child(4){animation-delay:.18s}dialog[open] .page>:nth-child(5){animation-delay:.24s}dialog[open] .page>:nth-child(6){animation-delay:.3s}
+dialog[open]{animation:dIn .18s cubic-bezier(.2,.8,.2,1)}dialog.out{animation:dOut .12s ease-in forwards}
+dialog[open] .page>*{animation:fadeIn .2s ease both}@keyframes fadeIn{from{opacity:0}}
+
 .car #ds img{transition:transform .4s cubic-bezier(.2,.8,.2,1),opacity .4s}.car #ds img:hover{transform:scale(1.015)}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.hero .himg,.hero .htx>*,.grid li.re,dialog[open],dialog[open] .page>*{animation:none!important}.js .reveal{opacity:1;transform:none;transition:none}}
-dialog.morph{animation:dFade .4s ease both}@keyframes dFade{from{opacity:0}}
-dialog[open] .page>#di{animation:none;position:relative;z-index:5}dialog.out{animation:dOut .4s ease-in forwards}
-dialog.out .page>:not(#di){opacity:0;transition:opacity .25s}
+dialog.morph{animation:dFade .18s ease both}@keyframes dFade{from{opacity:0}}
+dialog[open] .page>#di{animation:none;position:relative;z-index:5}dialog.out{animation:dOut .12s ease-in forwards}
+
 
 /* Weihnachten */
 :root{--snow:#fff;--snowline:rgba(110,128,158,.5);--wire:#8a8d93}
@@ -255,10 +255,9 @@ let srcImg=null;const calm=matchMedia('(prefers-reduced-motion:reduce)').matches
 const EZ='cubic-bezier(.2,.8,.2,1)';
 function flip(from,to){const dx=from.left-to.left,dy=from.top-to.top,sx=from.width/to.width,sy=from.height/to.height;return[{transformOrigin:'0 0',transform:`translate(${dx}px,${dy}px) scale(${sx},${sy})`},{transformOrigin:'0 0',transform:'none'}]}
 function morphOpen(a){srcImg=a.querySelector('img');const from=srcImg.getBoundingClientRect();d.classList.add('morph');d.showModal();d.scrollTop=0;const di=g('di');
-if(!calm&&from.width){const to=di.getBoundingClientRect();srcImg.style.visibility='hidden';const an=di.animate(flip(from,to),{duration:600,easing:EZ});an.onfinish=an.oncancel=()=>{srcImg.style.visibility=''}}else{d.classList.remove('morph')}}
-const closeD=()=>{if(!d.open||d.classList.contains('out'))return;const di=g('di');d.classList.add('out');
-if(!calm&&srcImg&&d.scrollTop<60){const to=srcImg.getBoundingClientRect(),from=di.getBoundingClientRect();if(to.width&&to.bottom>0&&to.top<innerHeight){srcImg.style.visibility='hidden';di.style.position='relative';di.style.zIndex=5;const an=di.animate(flip(to,from).reverse(),{duration:450,easing:EZ,fill:'forwards'});setTimeout(()=>{d.close();d.classList.remove('out','morph');srcImg.style.visibility='';di.getAnimations().forEach(x=>x.cancel());di.style.position=di.style.zIndex=''},430);return}}
-setTimeout(()=>{d.close();d.classList.remove('out','morph')},220)};d.querySelector('.x').onclick=closeD;d.addEventListener('cancel',e=>{e.preventDefault();closeD()});
+if(!calm&&from.width){const to=di.getBoundingClientRect();srcImg.style.visibility='hidden';const an=di.animate(flip(from,to),{duration:260,easing:EZ});an.onfinish=an.oncancel=()=>{srcImg.style.visibility=''}}else{d.classList.remove('morph')}}
+const closeD=()=>{if(!d.open||d.classList.contains('out'))return;d.classList.add('out');if(srcImg)srcImg.style.visibility='';
+setTimeout(()=>{d.close();d.classList.remove('out','morph')},calm?0:120)};d.querySelector('.x').onclick=closeD;d.addEventListener('cancel',e=>{e.preventDefault();closeD()});
 const _show=show;show=function(){_show();let k=0;document.querySelectorAll('.grid li').forEach(l=>{if(l.hidden)return;l.classList.add('in');l.classList.remove('re');void l.offsetWidth;l.style.setProperty('--i',k++);l.classList.add('re')})};</script><script>
 (()=>{const R=document.documentElement,calm=matchMedia('(prefers-reduced-motion:reduce)').matches;let on=true;
 try{on=localStorage.getItem('nxs_snow')!=='0'}catch(e){}
@@ -279,7 +278,7 @@ let W,H,F=[],dark=matchMedia('(prefers-color-scheme:dark)');
 function size(){const d=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;c.width=W*d;c.height=H*d;x.setTransform(d,0,0,d,0,0);const N=Math.round(Math.min(130,Math.max(45,W/12)));while(F.length<N)F.push(mk(true));F.length=N}
 function mk(init){const r=Math.random();return{x:Math.random()*W,y:init?Math.random()*H:-8,r:r<.7?1.2+Math.random()*1.4:2.6+Math.random()*1.8,v:.35+Math.random()*.7,p:Math.random()*6.28,s:.4+Math.random()*.8}}
 size();addEventListener('resize',size);let t0=0;
-function tick(t){requestAnimationFrame(tick);if(!on||document.hidden){if(!on)x.clearRect(0,0,W,H);return}
+function tick(t){requestAnimationFrame(tick);if(!on||document.hidden||document.querySelector('dialog[open]')){if(!on)x.clearRect(0,0,W,H);return}
 const dt=Math.min((t-t0)/16.7,3)||1;t0=t;x.clearRect(0,0,W,H);const dk=dark.matches;
 for(const f of F){f.y+=f.v*(f.r/2.2+.5)*dt;f.p+=.012*dt;f.x+=Math.sin(f.p)*f.s*dt*.6;if(f.y>H+8||f.x<-10||f.x>W+10){Object.assign(f,mk(false));f.x=Math.random()*W}
 if(!dk){x.fillStyle='rgba(110,128,158,.28)';x.beginPath();x.arc(f.x,f.y,f.r+.9,0,6.283);x.fill()}
@@ -287,6 +286,8 @@ x.fillStyle=dk?'rgba(245,248,252,.88)':'rgba(255,255,255,.97)';x.beginPath();x.a
 requestAnimationFrame(tick)})();
 </script>
 <script>
+/* Sofort sichtbare Rückmeldung, während das Spiel lädt */
+document.addEventListener('click',e=>{const t=e.target,b=t.closest&&(t.closest('#da,#dpl')||t.closest('a.slide b'));if(!b||e.defaultPrevented||e.ctrlKey||e.metaKey||e.shiftKey||b.target=='_blank'||(b.id=='dpl'))return;b.textContent='Lädt …'});
 /* Konto: die Verwaltung liegt auf profile.html */
 (()=>{const b=document.getElementById('accb'),ld=()=>{try{return JSON.parse(localStorage.getItem('nxs_auth')||'null')}catch(e){return null}};
 window.NXHUB={uid:()=>(ld()||{}).uid||''};
