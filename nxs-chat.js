@@ -519,6 +519,35 @@
     '.tabs button.a{color:var(--fg)}.atts{display:flex;gap:6px;flex-wrap:wrap}.atts button{border:1px solid var(--soft);padding:7px 10px}.fld textarea{background:var(--soft);border:1px solid var(--soft);border-radius:8px;color:var(--fg);padding:8px 10px;font-size:16px;resize:vertical;min-height:90px}.thumbs{display:flex;gap:6px;flex-wrap:wrap}.th{position:relative;width:82px;height:62px;border-radius:8px;overflow:hidden;background:var(--soft)}.th img,.th video{width:100%;height:100%;object-fit:cover}.th button{position:absolute;top:2px;right:2px;width:20px;height:20px;padding:0;border-radius:50%;background:var(--bg);justify-content:center}.th button svg{width:12px;height:12px}#rc{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);background:var(--bg);color:var(--fg);border:1px solid var(--c2);border-radius:20px;padding:4px 6px 4px 12px;display:flex;align-items:center;gap:8px;font-size:13px;box-shadow:0 4px 16px rgba(0,0,0,.45);z-index:3}#rc i{width:9px;height:9px;border-radius:50%;background:#d33}#rc button{padding:6px 10px;border-radius:16px;background:var(--fg);color:var(--bg)}' +
     '.cbs{display:flex;gap:2px}.cap{flex:none;height:150px;overflow:auto;padding:8px 12px;border-bottom:1px solid var(--soft);display:flex;flex-direction:column;gap:5px}.cl{font-size:14px;line-height:1.35}.cl b{font-size:11px;color:var(--mute);display:block}.cl.me{text-align:right}.cl.live span{opacity:.55}';
 
+  /* In Spielen nur zeigen, wenn ein Start-/Pausenmenü offen ist (abschaltbar im Profil). */
+  var gated = !/\/HUB(\/|$)/i.test(location.pathname), sawMenu = false, gateT0 = Date.now(), shown = true;
+  var MENU = /pause|menu|start|title|lobby|overlay|screen|setting|game-?over|result|home|modal|dialog|popup/i, NOMENU = /pad|hud|touch|control|joystick|vignette|damage|fade|flash|crosshair|nxs/i;
+  function visibleMenu(e) {
+    var s = getComputedStyle(e); if (s.display === 'none' || s.visibility !== 'visible') return false;
+    var r = e.getBoundingClientRect(), w = Math.min(r.right, innerWidth) - Math.max(r.left, 0), ht = Math.min(r.bottom, innerHeight) - Math.max(r.top, 0);
+    if (w <= 0 || ht <= 0 || w * ht < innerWidth * innerHeight * 0.18) return false;
+    for (var n = e; n && n.nodeType === 1; n = n.parentElement) if (+getComputedStyle(n).opacity < 0.1) return false;
+    /* mindestens ein sichtbarer, klickbarer Knopf (Container selbst dürfen pointer-events:none haben) */
+    return [].some.call(e.querySelectorAll('button,input,select,a[href],[role=button],.btn'), function (k) { var c = getComputedStyle(k); return c.visibility === 'visible' && c.pointerEvents !== 'none' && k.getClientRects().length > 0; });
+  }
+  function menuOpen() {
+    var all = document.querySelectorAll('div,section,dialog,main,aside,nav');
+    for (var i = 0; i < all.length && i < 3000; i++) {
+      var e = all[i], name = e.id + ' ' + (typeof e.className === 'string' ? e.className : '');
+      if (e.tagName !== 'DIALOG' && (!MENU.test(name) || NOMENU.test(name))) continue;
+      if (visibleMenu(e)) return true;
+    }
+    return false;
+  }
+  function gate() {
+    var mode = 'pause'; try { mode = LS.getItem('nxs_chat_mode') || 'pause'; } catch (e) { }
+    var m = !gated || mode === 'always' || !!call;
+    if (!m) { m = menuOpen(); if (m) sawMenu = true; else if (!sawMenu && Date.now() - gateT0 > 10000) m = true; /* Spiel ohne erkennbares Menü */ }
+    if (m === shown) return; shown = m;
+    btn.style.display = m ? '' : 'none';
+    if (!m) { toastEl.style.display = 'none'; if (open) toggle(false); }
+  }
+
   function mount() {
     if (!document.querySelector('link[href*="family=Barlow"]')) { var fl = document.createElement('link'); fl.rel = 'stylesheet'; fl.href = 'https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@700&display=swap'; document.head.appendChild(fl); }
     host = document.createElement('div'); host.id = 'nxs-chat-host';
@@ -536,6 +565,7 @@
     drag();
     place();
     addEventListener('resize', place);
+    if (gated) { gate(); setInterval(gate, 350); }
   }
   var BS = 38;
   function place() {
@@ -577,7 +607,7 @@
   }
   var toastT = 0;
   function toast(k, m) {
-    if (open) return;
+    if (open || !shown) return;
     var title = k.indexOf('g:') === 0 ? (DB.g[k.slice(2)] ? DB.g[k.slice(2)].name : 'Gruppe') + ' · ' + (m.n || '') : (m.n || nameOf(k));
     toastEl.textContent = ''; toastEl.append(h('b', { text: title }), h('span', { text: String(m.x || '') }));
     toastEl.style.display = 'block'; toastEl.onclick = function () { view = { v: 'conv', k: k }; toggle(true); };
