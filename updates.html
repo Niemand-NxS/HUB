@@ -52,4 +52,7 @@ const names=[...new Set(U.map(u=>u.g))];names.forEach(k=>{const o=el('option',nu
 draw();$('gs').onchange=draw;$('fo').onchange=draw;if(U[0])NXU.markUpdatesSeen(U[0].ts);
 const pb=$('pb'),pm=$('pm');const ps=async()=>{const s=await NXU.pushState();pb.hidden=s!=='off';if(s==='unsupported')pm.textContent='';if(s==='denied')pm.textContent='Benachrichtigungen sind für diese Seite blockiert (Browser-Einstellungen).'};
 pb.onclick=async()=>{pb.disabled=true;try{await NXU.pushOn();pm.textContent='Eingeschaltet. Du bekommst jetzt eine Nachricht bei neuen Updates.'}catch(e){pm.textContent=e.message||'Hat nicht geklappt.'}pb.disabled=false;ps()};ps()})();
-</script></body></html>
+</script><style>html:not(.kb) :is(a,button,summary,[tabindex],dialog):focus{outline:none!important}</style>
+<script>/* Fokusrahmen nur bei Tastaturbedienung */
+addEventListener('keydown',e=>{if(e.key=='Tab'||e.key.startsWith('Arrow'))document.documentElement.classList.add('kb')},true);addEventListener('pointerdown',()=>document.documentElement.classList.remove('kb'),true);</script>
+</body></html>

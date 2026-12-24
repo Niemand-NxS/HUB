@@ -80,4 +80,7 @@ else if(s==='denied'){pb.hidden=true;pm.textContent='Benachrichtigungen sind in 
 else if(s==='on'){pb.textContent='Ausschalten';pb.className='';pm.textContent='Eingeschaltet auf diesem Gerät.'}else{pb.textContent='Einschalten';pb.className='pri'}}
 pb.onclick=async()=>{pb.disabled=true;try{(await NXU.pushState())==='on'?await NXU.pushOff():await NXU.pushOn()}catch(e){pm.textContent=e.message||'Hat nicht geklappt.'}pb.disabled=false;const m=pm.textContent;await ps();if(m&&!pm.textContent)pm.textContent=m};
 ps();
-</script></body></html>
+</script><style>html:not(.kb) :is(a,button,summary,[tabindex],dialog):focus{outline:none!important}</style>
+<script>/* Fokusrahmen nur bei Tastaturbedienung */
+addEventListener('keydown',e=>{if(e.key=='Tab'||e.key.startsWith('Arrow'))document.documentElement.classList.add('kb')},true);addEventListener('pointerdown',()=>document.documentElement.classList.remove('kb'),true);</script>
+</body></html>

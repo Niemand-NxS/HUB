@@ -393,4 +393,7 @@ d.addEventListener('close',stop);
 @keyframes santa{0%{transform:translate(-110%,0)}12%{transform:translate(10vw,-3vh)}24%{transform:translate(40vw,2vh)}36%{transform:translate(70vw,-3vh)}48%,100%{transform:translate(110vw,0)}}
 @media(prefers-reduced-motion:reduce){#santa{display:none}}</style>
 <script>(()=>{const d=new Date(),m=d.getMonth();if(!(m===11||(m===0&&d.getDate()<=6)))return;const s=new Image();s.id='santa';s.alt='';s.src='santa.webp';document.body.append(s)})();</script>
+<style>html:not(.kb) :is(a,button,summary,[tabindex],dialog):focus{outline:none!important}</style>
+<script>/* Fokusrahmen nur bei Tastaturbedienung */
+addEventListener('keydown',e=>{if(e.key=='Tab'||e.key.startsWith('Arrow'))document.documentElement.classList.add('kb')},true);addEventListener('pointerdown',()=>document.documentElement.classList.remove('kb'),true);</script>
 </body></html>
