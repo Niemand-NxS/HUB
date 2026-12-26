@@ -392,20 +392,23 @@ $('dfs').onclick=()=>{const f=$('dfr');(f.requestFullscreen||f.webkitRequestFull
 d.addEventListener('close',stop);
 })();
 </script>
-<style>#santa{position:fixed;left:0;top:12vh;width:min(240px,42vw);pointer-events:none;z-index:50;transform:translateX(-110%);animation:santa 18s linear 1.5s infinite}
-@keyframes santa{0%{transform:translate(-110%,0)}12%{transform:translate(10vw,-3vh)}24%{transform:translate(40vw,2vh)}36%{transform:translate(70vw,-3vh)}48%,100%{transform:translate(110vw,0)}}
-@media(prefers-reduced-motion:reduce){#santa{display:none}}</style>
-<script>(()=>{const d=new Date(),m=d.getMonth();if(!(m===11||(m===0&&d.getDate()<=6)))return;const s=new Image();s.id='santa';s.alt='';s.src='santa.webp';document.body.append(s)})();</script>
 <style>html:not(.kb) :is(a,button,summary,[tabindex],dialog):focus{outline:none!important}</style>
 <script>/* Fokusrahmen nur bei Tastaturbedienung */
 addEventListener('keydown',e=>{if(e.key=='Tab'||e.key.startsWith('Arrow'))document.documentElement.classList.add('kb')},true);addEventListener('pointerdown',()=>document.documentElement.classList.remove('kb'),true);</script>
-<style>#cd{display:flex;flex-wrap:wrap;justify-content:center;align-items:baseline;gap:6px 22px;max-width:1180px;margin:0 auto 14px;padding:14px 20px;border:1px solid var(--soft);border-radius:10px;font-variant-numeric:tabular-nums}
-#cd[hidden]{display:none}#cd span{font-weight:600}#cd b{font-size:1.7rem}#cd small{margin-left:4px;opacity:.7}</style>
+<style>#cd{max-width:1180px;margin:0 auto 18px;padding:22px clamp(14px,4vw,34px);border-radius:16px;background:linear-gradient(160deg,#1c2541,#2b2440);color:#f6f1e6;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px 32px;box-shadow:0 10px 30px rgba(20,20,40,.18);font-variant-numeric:tabular-nums}
+#cd[hidden]{display:none}
+#cd h2{margin:0;font-size:clamp(1.4rem,3vw,2rem);line-height:1.15;color:#f6f1e6}
+#cd p{margin:4px 0 0;color:#d9b56b;font-size:.82rem;letter-spacing:.12em;text-transform:uppercase}
+#cd ol{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,1fr);gap:8px;flex:1 1 280px;max-width:460px}
+#cd li{text-align:center;padding:12px 2px 9px;border-radius:10px;background:rgba(255,255,255,.07);border-top:2px solid #d9b56b}
+#cd b{display:block;font-size:clamp(1.7rem,5vw,2.6rem);line-height:1}
+#cd small{display:block;margin-top:6px;font-size:.72rem;opacity:.7}</style>
 <script>/* Countdown bis Silvester (Ortszeit) */
 (()=>{const el=document.getElementById('cd'),end=new Date(2027,0,1),over=new Date(2027,0,2);
 function tick(){const n=new Date();if(n>=over||n<new Date(2026,11,1)){el.hidden=true;return}el.hidden=false;
-if(n>=end){el.innerHTML='<span>🎆 Frohes neues Jahr 2027!</span>';return}
-let s=Math.floor((end-n)/1000);const d=Math.floor(s/86400),h=Math.floor(s/3600)%24,m=Math.floor(s/60)%60;s%=60;
-el.innerHTML='<span>🎆 Bis Silvester</span>'+[[d,d==1?'Tag':'Tage'],[h,'Std'],[m,'Min'],[s,'Sek']].map(([v,l])=>'<div><b>'+String(v).padStart(2,'0')+'</b><small>'+l+'</small></div>').join('');setTimeout(tick,1000-n%1000)}
+if(n>=end){el.innerHTML='<div><h2>Frohes neues Jahr 2027! 🎆</h2><p>Viel Spaß beim Spielen</p></div>';return}
+let s=Math.floor((end-n)/1000);const v=[Math.floor(s/86400),Math.floor(s/3600)%24,Math.floor(s/60)%60,s%60];
+if(!el.querySelector('ol'))el.innerHTML='<div><h2>Bis Silvester</h2><p>Countdown ins Jahr 2027</p></div><ol>'+['Tage','Stunden','Minuten','Sekunden'].map(l=>'<li><b></b><small>'+l+'</small></li>').join('')+'</ol>';
+el.querySelectorAll('b').forEach((x,i)=>x.textContent=String(v[i]).padStart(2,'0'));setTimeout(tick,1000-n%1000)}
 tick()})();</script>
 </body></html>
