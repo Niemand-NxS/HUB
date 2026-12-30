@@ -403,20 +403,31 @@ d.addEventListener('close',stop);
 <style>html:not(.kb) :is(a,button,summary,[tabindex],dialog):focus{outline:none!important}</style>
 <script>/* Fokusrahmen nur bei Tastaturbedienung */
 addEventListener('keydown',e=>{if(e.key=='Tab'||e.key.startsWith('Arrow'))document.documentElement.classList.add('kb')},true);addEventListener('pointerdown',()=>document.documentElement.classList.remove('kb'),true);</script>
-<style>#cd{max-width:1180px;margin:0 auto 18px;padding:22px clamp(14px,4vw,34px);border-radius:16px;background:linear-gradient(160deg,#1c2541,#2b2440);color:#f6f1e6;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px 32px;box-shadow:0 10px 30px rgba(20,20,40,.18);font-variant-numeric:tabular-nums}
+<style>#cd{position:relative;overflow:hidden;max-width:1180px;margin:0 auto 18px;padding:24px clamp(14px,4vw,36px) 26px;border-radius:18px;background:linear-gradient(180deg,#121a33,#1f2a4a 70%,#35304f);color:#f7f1e3;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:18px 32px;box-shadow:0 14px 34px rgba(18,24,48,.22);font-variant-numeric:tabular-nums}
 #cd[hidden]{display:none}
-#cd h2{margin:0;font-size:clamp(1.4rem,3vw,2rem);line-height:1.15;color:#f6f1e6}
-#cd p{margin:4px 0 0;color:#d9b56b;font-size:.82rem;letter-spacing:.12em;text-transform:uppercase}
-#cd ol{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,1fr);gap:8px;flex:1 1 280px;max-width:460px}
-#cd li{text-align:center;padding:12px 2px 9px;border-radius:10px;background:rgba(255,255,255,.07);border-top:2px solid #d9b56b}
-#cd b{display:block;font-size:clamp(1.7rem,5vw,2.6rem);line-height:1}
-#cd small{display:block;margin-top:6px;font-size:.72rem;opacity:.7}</style>
+#cd>svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#cd>div,#cd ol{position:relative}
+#cd h2{margin:0;font:700 clamp(1.6rem,3.6vw,2.5rem)/1.05 Georgia,"Times New Roman",serif;color:#f7f1e3}
+#cd h2 em{color:#e6c277}
+#cd p{margin:8px 0 0;font-size:.85rem;color:#c3c6da}
+#cd ol{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,1fr);gap:clamp(6px,1.4vw,12px);flex:1 1 290px;max-width:500px}
+#cd li{text-align:center}
+#cd b{position:relative;display:block;padding:.34em 0;border-radius:10px;background:linear-gradient(#fbf6e9 0 50%,#eee5d0 50%);color:#171d35;font-size:clamp(1.9rem,6vw,3.2rem);font-weight:800;line-height:1;box-shadow:0 4px 0 #b9995a,0 10px 18px rgba(0,0,0,.28)}
+#cd b::after{content:"";position:absolute;left:0;right:0;top:50%;height:1px;background:rgba(23,29,53,.22)}
+#cd b.tick{animation:cdtick .35s ease-out}
+@keyframes cdtick{from{transform:translateY(-3px)}}
+@media(max-width:700px){#cd>svg svg:not(:last-child){display:none}}
+#cd small{display:block;margin-top:11px;font-size:.68rem;letter-spacing:.1em;text-transform:uppercase;color:#c3c6da}
+#cd i{position:absolute;left:0;bottom:0;height:4px;background:#e6c277}
+@media(prefers-reduced-motion:reduce){#cd b.tick{animation:none}}</style>
 <script>/* Countdown bis Silvester (Ortszeit) */
 (()=>{const el=document.getElementById('cd'),end=new Date(2027,0,1),over=new Date(2027,0,2);
 function tick(){const n=new Date();if(n>=over||n<new Date(2026,11,1)){el.hidden=true;return}el.hidden=false;
 if(n>=end){el.innerHTML='<div><h2>Frohes neues Jahr 2027! 🎆</h2><p>Viel Spaß beim Spielen</p></div>';return}
 let s=Math.floor((end-n)/1000);const v=[Math.floor(s/86400),Math.floor(s/3600)%24,Math.floor(s/60)%60,s%60];
-if(!el.querySelector('ol'))el.innerHTML='<div><h2>Bis Silvester</h2><p>Countdown ins Jahr 2027</p></div><ol>'+['Tage','Stunden','Minuten','Sekunden'].map(l=>'<li><b></b><small>'+l+'</small></li>').join('')+'</ol>';
-el.querySelectorAll('b').forEach((x,i)=>x.textContent=String(v[i]).padStart(2,'0'));setTimeout(tick,1000-n%1000)}
+if(!el.querySelector('ol')){const burst=(x,y,r,c)=>'<svg x="'+x+'%" y="'+y+'%" overflow="visible" stroke="'+c+'" stroke-width="2" stroke-linecap="round" opacity=".55">'+Array.from({length:12},(_,i)=>'<line x1="0" y1="'+r*.45+'" x2="0" y2="'+(i%2?r*.75:r)+'" transform="rotate('+i*30+')"/>').join('')+'</svg>';
+el.innerHTML='<svg aria-hidden="true">'+burst(38,24,26,'#e6c277')+burst(44,72,14,'#e8958a')+burst(97,14,20,'#9fc0e8')+'</svg><div><h2>Bald ist <em>2027</em></h2><p>Donnerstag, 31. Dezember, um Mitternacht</p></div><ol>'+['Tage','Stunden','Minuten','Sekunden'].map(l=>'<li><b></b><small>'+l+'</small></li>').join('')+'</ol><i aria-hidden="true"></i>'}
+el.querySelectorAll('b').forEach((x,i)=>{const t=String(v[i]).padStart(2,'0');if(x.textContent!==t){x.classList.remove('tick');if(x.textContent){void x.offsetWidth;x.classList.add('tick')}x.textContent=t}});
+const y0=new Date(2026,0,1);el.querySelector('i').style.width=Math.min(100,(n-y0)/(end-y0)*100)+'%';setTimeout(tick,1000-n%1000)}
 tick()})();</script>
 </body></html>
