@@ -432,4 +432,23 @@ el.innerHTML='<svg aria-hidden="true">'+burst(38,24,26,'#e6c277')+burst(44,72,14
 el.querySelectorAll('b').forEach((x,i)=>{const t=String(v[i]).padStart(2,'0');if(x.textContent!==t){x.classList.remove('tick');if(x.textContent){void x.offsetWidth;x.classList.add('tick')}x.textContent=t}});
 const y0=new Date(2026,0,1);el.querySelector('i').style.width=Math.min(100,(n-y0)/(end-y0)*100)+'%';setTimeout(tick,1000-n%1000)}
 tick()})();</script>
+<canvas id="fw" aria-hidden="true" hidden style="position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:40"></canvas>
+<script>/* Feuerwerk am 1.1.2027 den ganzen Tag (Ortszeit) */
+(()=>{const c=document.getElementById('fw'),x=c.getContext('2d'),from=new Date(2027,0,1),to=new Date(2027,0,2);
+if(matchMedia('(prefers-reduced-motion:reduce)').matches||new Date()>=to)return;
+const COL=['#e0a526','#d9534f','#3f7fc4','#4a9a6a','#9b6bb3','#e07b39'];let W,H,R=[],P=[],next=0,last=0;
+function size(){const d=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;c.width=W*d;c.height=H*d;x.setTransform(d,0,0,d,0,0)}
+addEventListener('resize',size);
+function frame(t){const dt=Math.min((t-last)/1000,.05)||0;last=t;const n=new Date();
+if(n>=to){c.hidden=true;return}
+if(n<from||document.querySelector('dialog[open]')){c.hidden=true;R=[];P=[];setTimeout(()=>requestAnimationFrame(frame),500);return}
+if(c.hidden){c.hidden=false;size()}
+x.clearRect(0,0,W,H);x.lineCap='round';
+if(t>next){next=t+300+Math.random()*550;R.push({x:W*(.08+Math.random()*.84),y:H,ty:H*(.1+Math.random()*.38),c:COL[Math.random()*COL.length|0]})}
+for(let i=R.length;i--;){const r=R[i];r.y-=H*.9*dt;x.globalAlpha=.8;x.strokeStyle=r.c;x.lineWidth=2;x.beginPath();x.moveTo(r.x,r.y);x.lineTo(r.x,r.y+16);x.stroke();
+if(r.y<=r.ty){R.splice(i,1);const k=W<600?44:80,v=Math.min(W,H)*(.22+Math.random()*.12);for(let j=0;j<k;j++){const a=j/k*6.283+Math.random()*.12,s=v*(.55+Math.random()*.45);P.push({x:r.x,y:r.y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,l:1,c:r.c})}}}
+for(let i=P.length;i--;){const p=P[i];p.l-=dt*.62;if(p.l<=0){P.splice(i,1);continue}p.vx*=1-1.4*dt;p.vy=p.vy*(1-1.4*dt)+90*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;
+x.globalAlpha=Math.min(1,p.l*1.4);x.strokeStyle=p.c;x.lineWidth=3.4;x.beginPath();x.moveTo(p.x,p.y);x.lineTo(p.x-p.vx*.07,p.y-p.vy*.07);x.stroke()}
+requestAnimationFrame(frame)}
+requestAnimationFrame(frame)})();</script>
 </body></html>
