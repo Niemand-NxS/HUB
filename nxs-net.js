@@ -531,3 +531,25 @@
   ice();   // TURN-Zugangsdaten schon beim Start holen
   watchUpdate();
 })();
+
+/* Handy-Fixes für alle Spiele (nicht im HUB): kein Doppeltipp-Zoom, nach dem Drehen neu an den Bildschirm anpassen */
+(function () {
+  'use strict';
+  if (window.NXS_MOBILE || /\/HUB(\/|$)/i.test(location.pathname)) return;
+  window.NXS_MOBILE = 1;
+  var st = document.createElement('style');
+  st.textContent = ':where(*){touch-action:manipulation}';   // ohne Vorrang: eigene Regeln der Spiele gewinnen
+  (document.head || document.documentElement).appendChild(st);
+  var timers = [];
+  function refit() {   // direkt nach dem Drehen melden viele Handys noch die alten Maße, deshalb mehrmals nachmessen
+    timers.forEach(clearTimeout);
+    timers = [100, 350, 800].map(function (ms) {
+      return setTimeout(function () {
+        if (document.querySelector('canvas')) window.scrollTo(0, 0);
+        window.dispatchEvent(new Event('resize'));
+      }, ms);
+    });
+  }
+  window.addEventListener('orientationchange', refit);
+  if (window.screen && screen.orientation && screen.orientation.addEventListener) screen.orientation.addEventListener('change', refit);
+})();
