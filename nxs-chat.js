@@ -490,11 +490,11 @@
   /* ---------- Oberfläche (Shadow DOM) ---------- */
   var host, root, btn, badge, panel, toastEl, bar, posS = jp(LS.getItem('nxs_chat_pos') || 'null', null) || { s: 'r', y: 0.55 };
   var CSS = ':host{all:initial;--bg:#eceae6;--dbg:#fff;--fg:#161719;--mute:#5b5e63;--soft:#dedbd5;--c1:#7b8cc8;--c2:#c8a27b;--on:#4f8a5b}@media(prefers-color-scheme:dark){:host{--bg:#121315;--dbg:#000;--fg:#efeeeb;--mute:#9da0a6;--soft:#222428;--on:var(--on)}}*{box-sizing:border-box;font-family:Barlow,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;-webkit-tap-highlight-color:transparent}' +
-    '#b{position:fixed;width:38px;height:38px;border-radius:50%;background:var(--bg);color:var(--fg);border:1px solid var(--soft);display:flex;align-items:center;justify-content:center;cursor:pointer;opacity:.55;touch-action:none;user-select:none;box-shadow:0 2px 8px rgba(0,0,0,.35);z-index:2;transition:opacity .15s}' +
+    '#b{position:fixed;width:38px;height:38px;border-radius:50%;background:var(--bg);color:var(--fg);border:1px solid var(--soft);display:flex;align-items:center;justify-content:center;cursor:pointer;opacity:.55;touch-action:none;user-select:none;box-shadow:0 2px 8px rgba(0,0,0,.35);z-index:2;transition:opacity .25s,transform .35s cubic-bezier(.32,.72,0,1)}#b:active{transform:scale(.88)}' +
     '#b:hover,#b.on,#b.u,#b.c{opacity:1}#b.c{border-color:var(--on)}' +
     '#n{position:absolute;top:-4px;right:-4px;min-width:16px;height:16px;border-radius:8px;background:var(--c2);color:#161719;font-size:10px;line-height:16px;text-align:center;padding:0 4px;display:none}' +
     '#p{position:fixed;background:var(--bg);color:var(--fg);border:1px solid var(--soft);border-radius:16px;box-shadow:0 10px 32px rgba(0,0,0,.28);display:none;flex-direction:column;overflow:hidden;z-index:1;font-size:14px}' +
-    '#p.on{display:flex}' +
+    '#p.on{display:flex}#p{transition:box-shadow .3s}' +
     '.hd{display:flex;align-items:center;gap:6px;padding:8px 10px;border-bottom:1px solid var(--soft);min-height:44px}.hd b{flex:1;font-family:Barlow Condensed,Barlow,sans-serif;font-size:19px;letter-spacing:.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.hd small{display:block;font-weight:400;color:var(--mute);font-size:11px}' +
     'button{background:none;border:0;color:inherit;cursor:pointer;padding:6px;border-radius:8px;display:inline-flex;align-items:center;gap:6px;font-size:13px}button:hover{background:var(--soft)}button{font-weight:500}' +
     '.tabs{display:flex;border-bottom:1px solid var(--soft)}.tabs button{flex:1;justify-content:center;border-radius:0;padding:9px;color:var(--mute)}.tabs button.a{color:var(--fg);box-shadow:inset 0 -2px var(--fg)}' +
@@ -600,10 +600,41 @@
   }
   function toggle(v) {
     open = v == null ? !open : v;
-    panel.classList.toggle('on', open); btn.classList.toggle('on', open);
+    btn.classList.toggle('on', open);
     toastEl.style.display = 'none';
     if (open) { cnt('ev_chat'); place(); refreshFriends(); if (view.v === 'conv') markRead(view.k); }
     render(); renderBtn();
+    morph(open);
+  }
+  /* FLIP-Morph: das Fenster wächst aus dem Knopf heraus und zieht sich wieder in ihn zurück.
+     Es wird beschnitten statt skaliert, damit Schrift und Ecken nie verzerren. Mitten drin umkehrbar. */
+  var mo = null;
+  function stopMorph() {
+    if (!mo) return;
+    mo.a.forEach(function (x) { x.onfinish = null; x.cancel(); }); mo = null;
+    panel.style.boxShadow = panel.style.pointerEvents = '';
+  }
+  function morph(show) {
+    var still = !panel.animate || !shown || (window.matchMedia && matchMedia('(prefers-reduced-motion:reduce)').matches);
+    if (still) { stopMorph(); panel.classList.toggle('on', show); return; }
+    panel.style.pointerEvents = show ? '' : 'none';
+    if (mo) { mo.show = show; mo.a.forEach(function (x) { x.playbackRate = show ? 1 : -1.3; x.play(); }); return; }
+    if (show === panel.classList.contains('on')) return;
+    panel.classList.add('on');
+    var p = panel.getBoundingClientRect(), bx = parseFloat(btn.style.left), by = parseFloat(btn.style.top);
+    var left = bx + BS / 2 < p.left + p.width / 2;   // Seite des Fensters, auf der der Knopf sitzt
+    var il = left ? 0 : p.width - BS, it = clamp(by - p.top, 0, p.height - BS);
+    var o = { duration: 480, easing: 'cubic-bezier(.32,.72,0,1)', fill: 'both' };
+    panel.style.boxShadow = 'none';
+    var a = [panel.animate([
+      { transform: 'translate(' + (bx - p.left - il) + 'px,' + (by - p.top - it) + 'px)', clipPath: 'inset(' + it + 'px ' + (p.width - BS - il) + 'px ' + (p.height - BS - it) + 'px ' + il + 'px round ' + BS / 2 + 'px)' },
+      { transform: 'translate(0px,0px)', clipPath: 'inset(0px 0px 0px 0px round 16px)' }], o)];
+    [].forEach.call(panel.children, function (c) {
+      a.push(c.animate([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 0, transform: 'translateY(8px)', offset: 0.12 }, { opacity: 1, transform: 'none', offset: 0.65 }, { opacity: 1, transform: 'none' }], o));
+    });
+    mo = { a: a, show: show };
+    a[0].onfinish = function () { var s = mo.show; stopMorph(); if (!s) panel.classList.remove('on'); };
+    if (!show) { panel.style.pointerEvents = 'none'; a.forEach(function (x) { x.currentTime = o.duration; x.playbackRate = -1.3; x.play(); }); }
   }
   var toastT = 0;
   function toast(k, m) {
@@ -730,11 +761,11 @@
       mr.onstop = function () {
         clearInterval(rec && rec.iv); s.getTracks().forEach(function (t) { t.stop(); }); if (recEl) { recEl.remove(); recEl = null; } rec = null;
         var b = new Blob(chunks, { type: (mr.mimeType || 'video/webm').split(';')[0] });
-        if (fb) { if (b.size) addMedia('video', b, 'Video'); view = { v: 'fbf' }; } open = true; panel.classList.add('on'); btn.classList.add('on'); render(); renderBtn();
+        if (fb) { if (b.size) addMedia('video', b, 'Video'); view = { v: 'fbf' }; } open = true; stopMorph(); panel.classList.add('on'); btn.classList.add('on'); render(); renderBtn();
       };
       s.getVideoTracks()[0].addEventListener('ended', stopRec);
       mr.start(1000);
-      open = false; panel.classList.remove('on'); btn.classList.remove('on');
+      open = false; stopMorph(); panel.classList.remove('on'); btn.classList.remove('on');
       recEl = h('div', { id: 'rc' }, h('i'), h('span', { text: '0:00' }), h('button', { text: 'Stopp', onclick: stopRec })); root.append(recEl);
       rec.iv = setInterval(function () { var el = now() - t0; if (recEl) recEl.querySelector('span').textContent = fmt(el); if (el > 30000) stopRec(); }, 500);
       renderBtn();
