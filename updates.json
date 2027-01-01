@@ -1,0 +1,902 @@
+[
+{
+"g": "whiteout",
+"gt": "WHITEOUT",
+"text": "NxS Chat eingebaut · WHITEOUT: erste spielbare Version mit Thumbnail",
+"ts": 1798831905000
+},
+{
+"g": "silvesternacht",
+"gt": "Silvesternacht",
+"text": "NxS Chat wieder eingebaut",
+"ts": 1798701470000
+},
+{
+"g": "nxs-basketball",
+"gt": "NxS-Basketball",
+"text": "Bodenspiegelungen, Ball-Drall, Staub, Kamerawackler, Blitzlichter",
+"ts": 1798698925000
+},
+{
+"g": "silvesternacht",
+"gt": "Silvesternacht",
+"text": "NxS Chat eingebaut",
+"ts": 1798665822000
+},
+{
+"g": "downtown",
+"gt": "Downtown",
+"text": "Spiel heißt jetzt Downtown (Titel, Karte, Schilder, Thumbnail)",
+"ts": 1798663741000
+},
+{
+"g": "weltenbrand",
+"gt": "Weltenbrand",
+"text": "NxS Chat eingebaut",
+"ts": 1798645551000
+},
+{
+"g": "rushline",
+"gt": "RUSHLINE",
+"text": "NxS Chat eingebaut · Deko und Gras abseits der Strecke, vorab geladen und vereinfacht · Freie Strecken: kein Einsturz · und 3 weitere Änderungen",
+"ts": 1798645547000
+},
+{
+"g": "rushline",
+"gt": "RUSHLINE",
+"text": "Neue Version hochgeladen",
+"ts": 1798540490000
+},
+{
+"g": "weltenbrand",
+"gt": "Weltenbrand",
+"text": "Neue Version hochgeladen",
+"ts": 1798436402000
+},
+{
+"g": "uno-universe",
+"gt": "UNO-UNIVERSE",
+"text": "NxS Chat eingebaut",
+"ts": 1798389608000
+},
+{
+"g": "achterbahn-sim",
+"gt": "Achterbahn-Sim",
+"text": "NxS Chat eingebaut",
+"ts": 1798389605000
+},
+{
+"g": "downtown",
+"gt": "Downtown",
+"text": "NxS Chat eingebunden (wie in den anderen NxS-Spielen) · Neues Thumbnail: unscharfer Hintergrund, neuer Titel · 12 neue Visier-Gesichter, neues Layout für Menü und Einstellungen (Reiter, Schalter, Regler) · und 11 weitere Änderungen",
+"ts": 1798389400000
+},
+{
+"g": "downtown",
+"gt": "Downtown",
+"text": "Neue Todesanimation, neue Touch-Buttons, Ego-Arme und Waffe aus dem Soldaten-Modell · Regen dezenter, Wasser beruhigt, Menü-Animationen, mehr Einstellungen, Soldat im Hauptmenü",
+"ts": 1798307776000
+},
+{
+"g": "achterbahn-sim",
+"gt": "Achterbahn-Sim",
+"text": "Neue Version hochgeladen",
+"ts": 1798291836000
+},
+{
+"g": "nominal",
+"gt": "NOMINAL",
+"text": "Neue Version hochgeladen",
+"ts": 1798273730000
+},
+{
+"g": "achterbahn-sim",
+"gt": "Achterbahn-Sim",
+"text": "Neue Version hochgeladen",
+"ts": 1798206262000
+},
+{
+"g": "planet-red",
+"gt": "Planet-RED",
+"text": "Absturz-Cutscene vor dem Aufwachen: brennender Sturz, Cockpit, Kapselauswurf, Aufschlag",
+"ts": 1798154802000
+},
+{
+"g": "nxs-basketball",
+"gt": "NxS-Basketball",
+"text": "Touch-Tasten mit Icons statt Wörtern",
+"ts": 1798154275000
+},
+{
+"g": "nxs-basketball",
+"gt": "NxS-Basketball",
+"text": "Joystick anpassbar: Position, Größe, Sichtbarkeit, Sprint-Weg",
+"ts": 1798128511000
+},
+{
+"g": "achterbahn-sim",
+"gt": "Achterbahn-Sim",
+"text": "Neue Version hochgeladen",
+"ts": 1798116581000
+},
+{
+"g": "slimebound",
+"gt": "SlimeBound",
+"text": "Konturen: Texturfarbe dunkler als Standard, Einstellungen Hell/Aus und Stärke · Konturen an Voxelkanten und Silhouetten",
+"ts": 1798065952000
+},
+{
+"g": "nominal",
+"gt": "NOMINAL",
+"text": "NxS Chat wieder einbinden · NxS Chat einbinden",
+"ts": 1798065198000
+},
+{
+"g": "party-games",
+"gt": "Party-Games",
+"text": "NxS Chat einbinden",
+"ts": 1798047580000
+},
+{
+"g": "nxs-basketball",
+"gt": "NxS-Basketball",
+"text": "NxS Chat einbinden · Neues Ball-Modell, Startbildschirm-Layout, Stadionwahl im Training, neue Minimap, gerade Dächer · Automatischer Steal, besserer Block, Weihnachtsplatz als sechstes Stadion · und 1 weitere Änderungen",
+"ts": 1798047578000
+},
+{
+"g": "spieltisch",
+"gt": "Spieltisch",
+"text": "NxS Chat einbinden",
+"ts": 1798047575000
+},
+{
+"g": "nxs-basketball",
+"gt": "NxS-Basketball",
+"text": "CPU läuft aktiver, Steal und perfekter Wurf überarbeitet, fester Joystick mit Tempo über Auslenkung, neue Korbanlagen, Minimap · Neue Stadion-Kulissen mit jubelndem Publikum · Realistischere Spielfelder: Parkett, Asphalt, Beton, Sportfliesen, vollständige Linien · und 12 weitere Änderungen",
+"ts": 1797977703000
+},
+{
+"g": "nominal",
+"gt": "NOMINAL",
+"text": "Neue Version hochgeladen",
+"ts": 1797962099000
+},
+{
+"g": "party-games",
+"gt": "Party-Games",
+"text": "Neue Version hochgeladen",
+"ts": 1797926746000
+},
+{
+"g": "spieltisch",
+"gt": "Spieltisch",
+"text": "Update print statement from 'Hello' to 'Goodbye'",
+"ts": 1797921772000
+},
+{
+"g": "uno_universe",
+"gt": "UNO_Universe",
+"text": "NxS Chat einbinden, Beschreibung verbessert",
+"ts": 1797894204000
+},
+{
+"g": "uno_universe",
+"gt": "UNO_Universe",
+"text": "Neue Version hochgeladen",
+"ts": 1797891386000
+},
+{
+"g": "planet-red",
+"gt": "Planet-RED",
+"text": "Intro: Hände liegen flach am Boden und bleiben beim Aufstützen/Aufstehen an Ort und Stelle · Große Weltkarte (M oder Klick auf Minimap): erkundete Gebiete, Orte, Ziel, Bike; Ziehen und Zoomen · Minimap (drehend, Marker, größer auf dem Bike); beim Bike-Fahren Waffen-Anzeige, Fadenkreuz und Buttons ausgeblendet · und 2 weitere Änderungen",
+"ts": 1797839023000
+},
+{
+"g": "planet-red",
+"gt": "Planet-RED",
+"text": "Fußabdrücke (Spieler, große Kreaturen), Schatten mit vollem Körper (Kopf, Arme, Rumpf), Helm-Visier-HUD mit leichter Trägheit und Schalter in den Einstellungen · Sandwurm: Maul mit Zahnkränzen, bleibt aufgerichtet stehen statt vorzurutschen, weicher Tod statt Sprung, Körper folgt der Kopfspur, flüssigere Wellenbewegung · Kleine Kreaturen: Füße greifen nicht mehr zu weit nach vorn; Bike: Windschutz neu gesetzt, Fahne entfernt · und 5 weitere Änderungen",
+"ts": 1797807219000
+},
+{
+"g": "uno_universe",
+"gt": "UNO_Universe",
+"text": "Update fmt.Println output from 'Hello' to 'Goodbye' · Update print statement from 'Hello' to 'Goodbye'",
+"ts": 1797797105000
+},
+{
+"g": "rtg",
+"gt": "RTG",
+"text": "TURN-/Relay-Anbindung und Chat wieder einbinden · Admin-Cheats",
+"ts": 1797769655000
+},
+{
+"g": "spyder",
+"gt": "SPYDER",
+"text": "Admin-Cheats",
+"ts": 1797769640000
+},
+{
+"g": "zug-sim",
+"gt": "Zug-Sim",
+"text": "Admin-Cheats",
+"ts": 1797769624000
+},
+{
+"g": "neon-flight2",
+"gt": "Neon-FLIGHT2",
+"text": "Admin-Cheats",
+"ts": 1797769605000
+},
+{
+"g": "neon-flight",
+"gt": "Neon-Flight",
+"text": "Admin-Cheats",
+"ts": 1797769603000
+},
+{
+"g": "surfer",
+"gt": "surfer",
+"text": "Admin-Cheats",
+"ts": 1797769480000
+},
+{
+"g": "atemius-core",
+"gt": "ATEMIUS-Core",
+"text": "Admin-Cheats",
+"ts": 1797769460000
+},
+{
+"g": "atemius",
+"gt": "Atemius",
+"text": "Admin-Cheats",
+"ts": 1797769457000
+},
+{
+"g": "atlas-space-exploration",
+"gt": "ATLAS-Space-Exploration",
+"text": "Admin-Cheats",
+"ts": 1797769416000
+},
+{
+"g": "void-drifter-nxs",
+"gt": "VOID-DRIFTER-NxS",
+"text": "Admin-Cheats",
+"ts": 1797769413000
+},
+{
+"g": "polyterra",
+"gt": "PolyTerra",
+"text": "Admin-Cheats",
+"ts": 1797746802000
+},
+{
+"g": "slimebound",
+"gt": "SlimeBound",
+"text": "Admin-Cheats",
+"ts": 1797746747000
+},
+{
+"g": "snowbrawl",
+"gt": "SnowBrawl",
+"text": "Admin-Cheats",
+"ts": 1797725742000
+},
+{
+"g": "ideallinie",
+"gt": "Ideallinie",
+"text": "Admin-Cheats",
+"ts": 1797725739000
+},
+{
+"g": "slimebound",
+"gt": "SlimeBound",
+"text": "Größere Dorfinsel, breitere Lücke in rissiger Wand mit neuem Design, Dorf-/Dungeonmusik · Fix: Texturvarianten/Drehung pro Voxel (Weltposition), Bodenfarbe pro kleinem Voxel · Soundeffekte per WebAudio mit Lautstärke-Einstellung · und 4 weitere Änderungen",
+"ts": 1797707644000
+},
+{
+"g": "uno-universe",
+"gt": "UNO-UNIVERSE",
+"text": "redo · gh pages · 1st push",
+"ts": 1797680575000
+},
+{
+"g": "slimebound",
+"gt": "SlimeBound",
+"text": "Fix: setSlime-Import; Schmiede/Händler behalten Scrollposition; 20x20-Voxeltexturen; Menüs ohne Überlappung, neues Layout",
+"ts": 1797634277000
+},
+{
+"g": "planet-red",
+"gt": "Planet-RED",
+"text": "Todesbildschirm, Pistole richtet sich beim Schießen im Lauf auf, Einstellungen mit Slidern (Auflösung, Sichtfeld, Helligkeit, Wackeln, Schwierigkeit) · Einhändige Pistole in der rechten Hand zurück, neue Fackel in der linken Hand (Holzschaft, Eisenkorb, Harzkopf, Flammen, Funken, Licht) · Dungeon: Einsturz-Cutscene an der Station, Höhlenlabyrinth mit Harz-Fackel, Phasenplatte in der Endkammer · und 3 weitere Änderungen",
+"ts": 1797633566000
+},
+{
+"g": "brickbound",
+"gt": "BrickBound",
+"text": "Neue Version hochgeladen",
+"ts": 1797630052000
+},
+{
+"g": "rtg",
+"gt": "RTG",
+"text": "Neue Version hochgeladen",
+"ts": 1797599948000
+},
+{
+"g": "planet-red",
+"gt": "Planet-RED",
+"text": "Startbildschirm nutzt die Spiel-Skybox (Nacht), Fenster entfernt · Menühintergrund: Planet aus der Raumstation, Aufwach-Sequenz, Gegner laufen nicht mehr ineinander · Kisten neu modelliert, nichts mehr ineinander, Aufzeichnungen als E-Plaketten am Boden",
+"ts": 1797489417000
+},
+{
+"g": "planet-red",
+"gt": "Planet-RED",
+"text": "Menü überarbeitet, Einstellungen (Grafik, FOV, Empfindlichkeit, Y-Achse, Lautstärke, Kopfwippen, FPS), 3 Spielstand-Slots mit HUB-Konto-Cloud · Körper: dickere Beine, Oberkörper im Ego-Blick ausgeblendet, Blick nach unten max -0.8 · Oberkörper bis zum Hals; Blick nach unten begrenzt (kein Clipping); Becken und Beine nach vorn · und 3 weitere Änderungen",
+"ts": 1797461243000
+},
+{
+"g": "slimebound",
+"gt": "SlimeBound",
+"text": "Mehrspieler: TURN-Server aus NxS-Net für WebRTC · Datenbank-Weg wechselt (Relay/direkt), wenn die Realtime Database nicht verbindet · NxS-Net: Firebase, Anmeldung und MQTT erst über Cloudflare-Relay, direkte Verbindung wird getestet",
+"ts": 1797372652000
+},
+{
+"g": "rtg",
+"gt": "RTG",
+"text": "Mehrspieler: TURN-Server aus NxS-Net für WebRTC · NxS-Net: MQTT über Cloudflare-Relay zuerst, Chat wieder eingebunden",
+"ts": 1797372649000
+},
+{
+"g": "snowbrawl",
+"gt": "SnowBrawl",
+"text": "Online-Multiplayer: Datenweg über MQTT, wenn WebRTC geblockt ist (Schulnetz) · NxS-Net: PeerJS erst über Cloudflare-Relay, direkte Verbindung wird getestet",
+"ts": 1797372646000
+},
+{
+"g": "ideallinie",
+"gt": "Ideallinie",
+"text": "Online-Multiplayer: Datenweg über MQTT, wenn WebRTC geblockt ist (Schulnetz) · Online-Multiplayer: PeerJS erst über Cloudflare-Relay, direkte Verbindung wird getestet · NxS-Net einbinden (Cloudflare-Relay, direkte Verbindung wird getestet)",
+"ts": 1797372644000
+},
+{
+"g": "void-drifter-nxs",
+"gt": "VOID-DRIFTER-NxS",
+"text": "NxS-Net einbinden (Cloudflare-Relay, direkte Verbindung wird getestet)",
+"ts": 1797333681000
+},
+{
+"g": "surfer",
+"gt": "surfer",
+"text": "NxS-Net einbinden (Cloudflare-Relay, direkte Verbindung wird getestet)",
+"ts": 1797333679000
+},
+{
+"g": "spyder",
+"gt": "SPYDER",
+"text": "NxS-Net einbinden (Cloudflare-Relay, direkte Verbindung wird getestet)",
+"ts": 1797333675000
+},
+{
+"g": "polyterra",
+"gt": "PolyTerra",
+"text": "NxS-Net einbinden (Cloudflare-Relay, direkte Verbindung wird getestet)",
+"ts": 1797333673000
+},
+{
+"g": "neon-flight2",
+"gt": "Neon-FLIGHT2",
+"text": "NxS-Net einbinden (Cloudflare-Relay, direkte Verbindung wird getestet)",
+"ts": 1797333671000
+},
+{
+"g": "neon-flight",
+"gt": "Neon-Flight",
+"text": "NxS-Net einbinden (Cloudflare-Relay, direkte Verbindung wird getestet)",
+"ts": 1797333669000
+},
+{
+"g": "brickbound",
+"gt": "BrickBound",
+"text": "NxS-Net einbinden (Cloudflare-Relay, direkte Verbindung wird getestet)",
+"ts": 1797333665000
+},
+{
+"g": "atlas-space-exploration",
+"gt": "ATLAS-Space-Exploration",
+"text": "NxS-Net einbinden (Cloudflare-Relay, direkte Verbindung wird getestet)",
+"ts": 1797333663000
+},
+{
+"g": "atemius-core",
+"gt": "ATEMIUS-Core",
+"text": "NxS-Net einbinden (Cloudflare-Relay, direkte Verbindung wird getestet)",
+"ts": 1797333661000
+},
+{
+"g": "atemius",
+"gt": "Atemius",
+"text": "NxS-Net einbinden (Cloudflare-Relay, direkte Verbindung wird getestet)",
+"ts": 1797333659000
+},
+{
+"g": "zug-sim",
+"gt": "Zug-Sim",
+"text": "NxS-Net einbinden (Cloudflare-Relay, direkte Verbindung wird getestet)",
+"ts": 1797333656000
+},
+{
+"g": "planet-red",
+"gt": "Planet-RED",
+"text": "Bordlog auf Mobil lesbar; Umgebung reagiert auf Treffer; Orte überarbeitet; Abdunkeln beim Start behoben · Zweihändiger Solarkarabiner im Pistolen-Design · Realistische Solarpistole mit bündigem Energiekern, beidhändiger Anschlag · und 9 weitere Änderungen",
+"ts": 1797286419000
+},
+{
+"g": "snowbrawl",
+"gt": "SnowBrawl",
+"text": "Warteraum vor dem Match, Teamkollegen fangen Schneebälle ab",
+"ts": 1797205220000
+},
+{
+"g": "slimebound",
+"gt": "SlimeBound",
+"text": "Angriffe und Rollen anderer Spieler sichtbar; kompaktere Netzwerkpakete",
+"ts": 1797204808000
+},
+{
+"g": "ideallinie",
+"gt": "Ideallinie",
+"text": "Online-Multiplayer: Schnellsuche, privater Raum mit Code, Lobby (PeerJS/WebRTC) · NxS Chat einbinden (Freunde-Chat und Anruf)",
+"ts": 1797187628000
+},
+{
+"g": "rtg",
+"gt": "RTG",
+"text": "Integrate MQTT for signaling and relay functionality · NxS Chat einbinden (Freunde-Chat und Anruf)",
+"ts": 1797169020000
+},
+{
+"g": "snowbrawl",
+"gt": "SnowBrawl",
+"text": "Werfen per rechter Bildschirmhälfte, stärkere Würfe, schwächeres Bot-Zielen · NxS Chat einbinden (Freunde-Chat und Anruf)",
+"ts": 1797166870000
+},
+{
+"g": "surfer",
+"gt": "surfer",
+"text": "NxS Chat einbinden (Freunde-Chat und Anruf)",
+"ts": 1797119460000
+},
+{
+"g": "slimebound",
+"gt": "SlimeBound",
+"text": "NxS Chat einbinden (Freunde-Chat und Anruf)",
+"ts": 1797119455000
+},
+{
+"g": "atemius",
+"gt": "Atemius",
+"text": "NxS Chat einbinden (Freunde-Chat und Anruf) · v16.3: Zahnrad-Icon neu gezeichnet, Spielstand im Firebase-Konto (ein Slot) mit Fortsetzen",
+"ts": 1797119447000
+},
+{
+"g": "zug-sim",
+"gt": "Zug-Sim",
+"text": "NxS Chat einbinden (Freunde-Chat und Anruf)",
+"ts": 1797119313000
+},
+{
+"g": "void-drifter-nxs",
+"gt": "VOID-DRIFTER-NxS",
+"text": "NxS Chat einbinden (Freunde-Chat und Anruf)",
+"ts": 1797119312000
+},
+{
+"g": "spyder",
+"gt": "SPYDER",
+"text": "NxS Chat einbinden (Freunde-Chat und Anruf)",
+"ts": 1797119307000
+},
+{
+"g": "polyterra",
+"gt": "PolyTerra",
+"text": "NxS Chat einbinden (Freunde-Chat und Anruf)",
+"ts": 1797119302000
+},
+{
+"g": "neon-flight2",
+"gt": "Neon-FLIGHT2",
+"text": "NxS Chat einbinden (Freunde-Chat und Anruf)",
+"ts": 1797119299000
+},
+{
+"g": "neon-flight",
+"gt": "Neon-Flight",
+"text": "NxS Chat einbinden (Freunde-Chat und Anruf)",
+"ts": 1797119298000
+},
+{
+"g": "brickbound",
+"gt": "BrickBound",
+"text": "NxS Chat einbinden (Freunde-Chat und Anruf)",
+"ts": 1797119295000
+},
+{
+"g": "atlas-space-exploration",
+"gt": "ATLAS-Space-Exploration",
+"text": "NxS Chat einbinden (Freunde-Chat und Anruf)",
+"ts": 1797119293000
+},
+{
+"g": "atemius-core",
+"gt": "ATEMIUS-Core",
+"text": "NxS Chat einbinden (Freunde-Chat und Anruf)",
+"ts": 1797119290000
+},
+{
+"g": "atemius",
+"gt": "Atemius",
+"text": "v16.2: dunkle Arena, keine Würfel, leuchtende Gegner und Spieler",
+"ts": 1797101712000
+},
+{
+"g": "rtg",
+"gt": "RTG",
+"text": "Issues with the E button",
+"ts": 1797101488000
+},
+{
+"g": "snowbrawl",
+"gt": "SnowBrawl",
+"text": "Titelsong als Menümusik, Musik-Regler · Mehrspieler: Host aktualisiert jetzt die Position der Mitspieler (vorher blieben sie am Spawnpunkt stehen) · Schnelles Spiel: Wenn zwei Spieler gleichzeitig suchen, tritt einer dem Raum des anderen bei",
+"ts": 1797101112000
+},
+{
+"g": "slimebound",
+"gt": "SlimeBound",
+"text": "Titelsong auf dem Startbildschirm (Fade, Einstellung Titelmusik) · Interpolation: adaptive, kürzere Verzögerung (direkt 0,07 s, Broker 0,14 s) · Echtzeit: direkte WebRTC-Verbindung zwischen Spielern, MQTT als Signalisierung und Rückfall · und 9 weitere Änderungen",
+"ts": 1797100954000
+},
+{
+"g": "surfer",
+"gt": "surfer",
+"text": "v45: Rangliste im Spiel liest HUB-Firebase, Level-Zeiten werden eingetragen · v44: Rangliste im Hauptmenue/Pause/Game-Over, 3-2-1 Countdown nach Pause",
+"ts": 1797028500000
+},
+{
+"g": "slimebound",
+"gt": "SlimeBound",
+"text": "Klassenwechsel mit gespeichertem Fortschritt je Schleimart, zäheres Leveln, Höchststufe 100, Wachstum bis 50 · Drei Gegnerarten pro Gebiet mit eigenen Voxel-Modellen, Brecher mit Ansturm",
+"ts": 1797008488000
+},
+{
+"g": "rtg",
+"gt": "RTG",
+"text": "New changes · Thumbnail: schwächere Vignette (Version 9) · Thumbnail: Screenshot-Version mit Vignette, Minimap verdeckt · und 2 weitere Änderungen",
+"ts": 1796987224000
+},
+{
+"g": "ideallinie",
+"gt": "Ideallinie",
+"text": "Touch: Kamera-Symbol statt Text KAM",
+"ts": 1796973325000
+},
+{
+"g": "snowbrawl",
+"gt": "SnowBrawl",
+"text": "Bots weichen deutlich seltener aus",
+"ts": 1796947603000
+},
+{
+"g": "rtg",
+"gt": "RTG",
+"text": "Thumbnail: Sportwagen, Charakter und RTG-Logo (nur Aussenhintergrund entfernt) · Thumbnail mit freigestelltem RTG-Logo · Neues Thumbnail mit RTG-Logo · und 2 weitere Änderungen",
+"ts": 1796923794000
+},
+{
+"g": "snowbrawl",
+"gt": "SnowBrawl",
+"text": "Fadenkreuz durch Flugbahn und Zielring ersetzt · Neues Titellogo in Spiel, Thumbnail und Menü-Screenshot · Thumbnail und Screenshots · und 1 weitere Änderungen",
+"ts": 1796905284000
+},
+{
+"g": "snowbrawl",
+"gt": "SnowBrawl",
+"text": "SnowBrawl: erste spielbare Version",
+"ts": 1796853477000
+},
+{
+"g": "void-drifter-nxs",
+"gt": "VOID-DRIFTER-NxS",
+"text": "NxS-Splashscreen: einheitlicher Startbildschirm mit Logo und Spieltitel",
+"ts": 1796814481000
+},
+{
+"g": "surfer",
+"gt": "surfer",
+"text": "NxS-Splashscreen: einheitlicher Startbildschirm mit Logo und Spieltitel · Konto-Anbindung an den NxS HUB",
+"ts": 1796814479000
+},
+{
+"g": "polyterra",
+"gt": "PolyTerra",
+"text": "NxS-Splashscreen: einheitlicher Startbildschirm mit Logo und Spieltitel",
+"ts": 1796814476000
+},
+{
+"g": "zug-sim",
+"gt": "Zug-Sim",
+"text": "NxS-Splashscreen: einheitlicher Startbildschirm mit Logo und Spieltitel · Konto-Anbindung an den NxS HUB",
+"ts": 1796814473000
+},
+{
+"g": "slimebound",
+"gt": "SlimeBound",
+"text": "NxS-Splashscreen: einheitlicher Startbildschirm mit Logo und Spieltitel · HUB-Freunde: Freundschaften im HUB gelten auch in ATEMIUS, ATEMIUS: Core und Rogue Avenue · HUB-Konto-Verknüpfung (NXL): Erfolge und Fortschritt ans HUB-Konto melden · und 3 weitere Änderungen",
+"ts": 1796814471000
+},
+{
+"g": "rtg",
+"gt": "RTG",
+"text": "NxS-Splashscreen: einheitlicher Startbildschirm mit Logo und Spieltitel · HUB-Freunde: Freundschaften im HUB gelten auch in ATEMIUS, ATEMIUS: Core und Rogue Avenue · Rogue Avenue (RTG) mit HUB-Konto verknüpft, Rekorde im HUB-Profil",
+"ts": 1796814469000
+},
+{
+"g": "ideallinie",
+"gt": "Ideallinie",
+"text": "NxS-Splashscreen: einheitlicher Startbildschirm mit Logo und Spieltitel · Rekord-Namensabfrage erst nach dem Rennen statt mitten im Rennen · Konto-Anbindung an den NxS HUB",
+"ts": 1796814467000
+},
+{
+"g": "brickbound",
+"gt": "BrickBound",
+"text": "NxS-Splashscreen: einheitlicher Startbildschirm mit Logo und Spieltitel",
+"ts": 1796814464000
+},
+{
+"g": "atlas-space-exploration",
+"gt": "ATLAS-Space-Exploration",
+"text": "NxS-Splashscreen: einheitlicher Startbildschirm mit Logo und Spieltitel",
+"ts": 1796814462000
+},
+{
+"g": "atemius-core",
+"gt": "ATEMIUS-Core",
+"text": "NxS-Splashscreen: einheitlicher Startbildschirm mit Logo und Spieltitel · HUB-Freunde: Freundschaften im HUB gelten auch in ATEMIUS, ATEMIUS: Core und Rogue Avenue · HUB-Konto-Verknüpfung (NXL): Erfolge und Fortschritt ans HUB-Konto melden · und 1 weitere Änderungen",
+"ts": 1796814460000
+},
+{
+"g": "atemius",
+"gt": "Atemius",
+"text": "NxS-Splashscreen: einheitlicher Startbildschirm mit Logo und Spieltitel · HUB-Freunde: Freundschaften im HUB gelten auch in ATEMIUS, ATEMIUS: Core und Rogue Avenue · HUB-Konto-Verknüpfung (NXL): Erfolge und Fortschritt ans HUB-Konto melden · und 1 weitere Änderungen",
+"ts": 1796814458000
+},
+{
+"g": "spyder",
+"gt": "SPYDER",
+"text": "HUB-Freunde: Freundschaften im HUB gelten auch in ATEMIUS, ATEMIUS: Core und Rogue Avenue · HUB-Konto-Verknüpfung (NXL): Erfolge und Fortschritt ans HUB-Konto melden",
+"ts": 1796814273000
+},
+{
+"g": "neon-flight",
+"gt": "Neon-Flight",
+"text": "Konto-Anbindung an den NxS HUB",
+"ts": 1796772854000
+},
+{
+"g": "rtg",
+"gt": "RTG",
+"text": "some changes by claude",
+"ts": 1796733752000
+},
+{
+"g": "slimebound",
+"gt": "SlimeBound",
+"text": "Charaktererstellung: Schleimart und Name vor dem ersten Spiel · Thumbnail, Screenshots, Menü blendet HUD aus, README · Menü-Redesign mit Logo, Vignette unter HUD, Dorf bis 24 Spieler, Auto-Teleport am Portal · und 3 weitere Änderungen",
+"ts": 1796733221000
+},
+{
+"g": "neon-flight",
+"gt": "Neon-Flight",
+"text": "Rekorde im NxS HUB speichern (Firestore hub-infos)",
+"ts": 1796685182000
+},
+{
+"g": "ideallinie",
+"gt": "Ideallinie",
+"text": "Rekorde im NxS HUB speichern (Firestore hub-infos)",
+"ts": 1796685181000
+},
+{
+"g": "zug-sim",
+"gt": "Zug-Sim",
+"text": "Rekorde im NxS HUB speichern (Firestore hub-infos)",
+"ts": 1796685178000
+},
+{
+"g": "atemius-core",
+"gt": "ATEMIUS-Core",
+"text": "Rekorde im NxS HUB speichern (Firestore hub-infos)",
+"ts": 1796685176000
+},
+{
+"g": "atemius",
+"gt": "Atemius",
+"text": "Rekorde im NxS HUB speichern (Firestore hub-infos)",
+"ts": 1796685174000
+},
+{
+"g": "surfer",
+"gt": "surfer",
+"text": "Rekorde im NxS HUB speichern (Firestore hub-infos)",
+"ts": 1796685172000
+},
+{
+"g": "ideallinie",
+"gt": "Ideallinie",
+"text": "Rekorde: Bestzeiten pro Strecke über Firebase (hub-infos), Rangliste in der Streckenwahl",
+"ts": 1796664733000
+},
+{
+"g": "slimebound",
+"gt": "SlimeBound",
+"text": "Phase 4: shop, smith, mage tower, guild quests, tavern, portal selection, village fund, cosmetics · Phase 3: chests, traps, brazier puzzle, secret room, mini-boss and end boss with phases · Phase 2: level/growth, weapons, items, abilities, character menu, saving, saturated colors",
+"ts": 1796646393000
+},
+{
+"g": "rtg",
+"gt": "RTG",
+"text": "Small changes 2",
+"ts": 1796636454000
+},
+{
+"g": "slimebound",
+"gt": "SlimeBound",
+"text": "Phase 2 groundwork: data, items and character modules (not wired in yet) · Rename game to Mucoria; remove slime upper-body shear at high speed · Würfel-Schleim mit hartem Kern, eckiges UI mit dicken Rändern, Portal-Schleife behoben · und 5 weitere Änderungen",
+"ts": 1796586236000
+},
+{
+"g": "rtg",
+"gt": "RTG",
+"text": "Small changes · Neue Screenshots für den NxS HUB",
+"ts": 1796582160000
+},
+{
+"g": "neon-flight",
+"gt": "Neon-Flight",
+"text": "Neue Screenshots für den NxS HUB",
+"ts": 1796521806000
+},
+{
+"g": "atlas-space-exploration",
+"gt": "ATLAS-Space-Exploration",
+"text": "Neue Screenshots für den NxS HUB",
+"ts": 1796521804000
+},
+{
+"g": "void-drifter-nxs",
+"gt": "VOID-DRIFTER-NxS",
+"text": "Neue Screenshots für den NxS HUB",
+"ts": 1796521801000
+},
+{
+"g": "polyterra",
+"gt": "PolyTerra",
+"text": "Neue Screenshots für den NxS HUB",
+"ts": 1796521799000
+},
+{
+"g": "brickbound",
+"gt": "BrickBound",
+"text": "Neue Screenshots für den NxS HUB",
+"ts": 1796521796000
+},
+{
+"g": "atemius-core",
+"gt": "ATEMIUS-Core",
+"text": "Neue Screenshots für den NxS HUB · Thumbnail und Screenshots für den NxS HUB · ATEMIUS: Core v13.10.5 (letzte Originalversion aus dem Atemius-Repo)",
+"ts": 1796521793000
+},
+{
+"g": "atemius",
+"gt": "Atemius",
+"text": "Neue Screenshots für den NxS HUB",
+"ts": 1796521791000
+},
+{
+"g": "spyder",
+"gt": "SPYDER",
+"text": "Neue Screenshots für den NxS HUB",
+"ts": 1796521789000
+},
+{
+"g": "surfer",
+"gt": "surfer",
+"text": "Neue Screenshots für den NxS HUB",
+"ts": 1796521786000
+},
+{
+"g": "ideallinie",
+"gt": "Ideallinie",
+"text": "Neue Screenshots für den NxS HUB · Replay-Modus mit TV-Kameras; im Spiel nur Verfolger, Cockpit, Onboard",
+"ts": 1796521783000
+},
+{
+"g": "zug-sim",
+"gt": "Zug-Sim",
+"text": "Neue Screenshots für den NxS HUB",
+"ts": 1796521781000
+},
+{
+"g": "ideallinie",
+"gt": "Ideallinie",
+"text": "Ergebnisliste aktualisiert sich live, wenn Gegner ins Ziel kommen · Ergebnisliste: geschätzte Zielzeiten statt 'unterwegs' · Neuer Modus: Rennen ohne Regeln (Rammen, Schaden, Ausfälle, Platzierung) · und 4 weitere Änderungen",
+"ts": 1796501550000
+},
+{
+"g": "polyterra",
+"gt": "PolyTerra",
+"text": "Screenshots für den NxS HUB · Deployment-Workflow für GitHub Pages · PolyTerra auf GitHub Pages lauffähig: Einzeldatei-Build, Endlosschleife beim Chunk-Neuaufbau behoben",
+"ts": 1796483970000
+},
+{
+"g": "neon-flight",
+"gt": "Neon-Flight",
+"text": "Screenshots für den NxS HUB",
+"ts": 1796483967000
+},
+{
+"g": "atlas-space-exploration",
+"gt": "ATLAS-Space-Exploration",
+"text": "Screenshots für den NxS HUB",
+"ts": 1796483965000
+},
+{
+"g": "void-drifter-nxs",
+"gt": "VOID-DRIFTER-NxS",
+"text": "Screenshots für den NxS HUB",
+"ts": 1796483963000
+},
+{
+"g": "brickbound",
+"gt": "BrickBound",
+"text": "Screenshots für den NxS HUB",
+"ts": 1796483960000
+},
+{
+"g": "atemius",
+"gt": "Atemius",
+"text": "Screenshots für den NxS HUB",
+"ts": 1796483958000
+},
+{
+"g": "spyder",
+"gt": "SPYDER",
+"text": "Screenshots für den NxS HUB",
+"ts": 1796483955000
+},
+{
+"g": "surfer",
+"gt": "surfer",
+"text": "Screenshots für den NxS HUB",
+"ts": 1796483953000
+},
+{
+"g": "zug-sim",
+"gt": "Zug-Sim",
+"text": "Screenshots für den NxS HUB",
+"ts": 1796483949000
+},
+{
+"g": "rtg",
+"gt": "RTG",
+"text": "Screenshots für den NxS HUB",
+"ts": 1796483946000
+},
+{
+"g": "spyder",
+"gt": "SPYDER",
+"text": "Thumbnail: echtes SPYDER-Logo und blauere Farbgebung · Neues Thumbnail: Spinne in CJ-City bei Nacht, Titel in Bruno Ace SC (1280x800) · Thumbnail für den NxS HUB",
+"ts": 1796421565000
+}
+]
