@@ -106,7 +106,11 @@
   }
 
   /* ---------- Updates ---------- */
-  function latestUpdate() {
+  function latestUpdate() {   // neuester Zeitpunkt: eigene oder automatische Einträge
+    var auto = fetch('https://raw.githubusercontent.com/Niemand-NxS/HUB/main/updates.json', { cache: 'no-cache' }).then(function (r) { return r.json(); }).then(function (a) { return a[0] ? a[0].ts : 0; }).catch(function () { return 0; });
+    return Promise.all([ownUpdate().catch(function () { return 0; }), auto]).then(function (t) { return Math.max(+t[0] || 0, t[1]); });
+  }
+  function ownUpdate() {
     return fetch(FS + ':runQuery?key=' + K, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ structuredQuery: { from: [{ collectionId: 'hubUpdates' }], orderBy: [{ field: { fieldPath: 'ts' }, direction: 'DESCENDING' }], limit: 1 } }) })
       .then(function (r) { return r.json(); }).then(function (j) { var f = j[0] && j[0].document && j[0].document.fields; return f && f.ts ? +f.ts.integerValue : 0; }).catch(function () { return 0; });
   }

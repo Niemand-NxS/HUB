@@ -1,0 +1,27 @@
+name: Updates eintragen
+on:
+  schedule:
+    - cron: '17 * * * *'      # stündlich
+  workflow_dispatch:
+  push:
+    paths: ['tools/updates.py', '.github/workflows/updates.yml']
+permissions:
+  contents: write
+concurrency:
+  group: updates
+jobs:
+  updates:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 tools/updates.py
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - run: |
+          git add updates.json
+          git diff --cached --quiet && exit 0
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'Updates automatisch eingetragen'
+          git pull --rebase
+          git push

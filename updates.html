@@ -47,7 +47,11 @@ if(!n)host.append(el('p','note',U.length?'Keine Updates für diese Auswahl.':'No
 (async()=>{await new Promise(r=>{const w=()=>window.NXU?r():setTimeout(w,50);w()});seen=NXU.seenUpdates();
 const gl=await NXU.games();gl.forEach(g=>by[g.k]=g);
 try{const r=await fetch(FS,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({structuredQuery:{from:[{collectionId:'hubUpdates'}],orderBy:[{field:{fieldPath:'ts'},direction:'DESCENDING'}],limit:100}})});
-U=(await r.json()).filter(x=>x.document).map(x=>{const f=x.document.fields,s=k=>f[k]&&f[k].stringValue||'';return{g:s('g'),gt:s('gt'),v:s('v'),text:s('text'),ts:f.ts?+f.ts.integerValue:0}})}catch(e){$('ul').textContent='Updates konnten nicht geladen werden.';return}
+U=(await r.json()).filter(x=>x.document).map(x=>{const f=x.document.fields,s=k=>f[k]&&f[k].stringValue||'';return{g:s('g'),gt:s('gt'),v:s('v'),text:s('text'),ts:f.ts?+f.ts.integerValue:0}})}catch(e){}
+/* automatische Einträge aus den Spiel-Repos; ein eigener Eintrag am selben Tag ersetzt sie */
+try{const auto=await(await fetch('https://raw.githubusercontent.com/Niemand-NxS/HUB/main/updates.json',{cache:'no-cache'})).json(),byRepo={};gl.forEach(g=>byRepo[String(g.url).replace(/[?#].*/,'').replace(/\/+$/,'').split('/').pop().toLowerCase()]=g.k);
+const own=new Set(U.map(u=>u.g+'|'+new Date(u.ts).toDateString()));
+auto.forEach(u=>{const k=byRepo[u.g];if(k&&!own.has(k+'|'+new Date(u.ts).toDateString()))U.push({g:k,gt:u.gt,v:'',text:u.text,ts:u.ts})});U.sort((a,b)=>b.ts-a.ts)}catch(e){}
 const names=[...new Set(U.map(u=>u.g))];names.forEach(k=>{const o=el('option',null,(by[k]&&by[k].title)||(U.find(u=>u.g===k)||{}).gt||k);o.value=k;$('gs').append(o)});
 draw();$('gs').onchange=draw;$('fo').onchange=draw;if(U[0])NXU.markUpdatesSeen(U[0].ts);
 const pb=$('pb'),pm=$('pm');const ps=async()=>{const s=await NXU.pushState();pb.hidden=s!=='off';if(s==='unsupported')pm.textContent='';if(s==='denied')pm.textContent='Benachrichtigungen sind für diese Seite blockiert (Browser-Einstellungen).'};
