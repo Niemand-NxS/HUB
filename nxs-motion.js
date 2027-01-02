@@ -14,6 +14,11 @@
     '.nm-tabs{position:relative}.nm-tabs>button{box-shadow:none!important}' +
     '.nm-ind{position:absolute;left:0;top:0;height:2px;width:0;border-radius:2px;background:currentColor;pointer-events:none;transition:transform .45s ' + EZ + ',width .45s ' + EZ + '}' +
     '@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition-duration:0s!important}.card:hover,.g:hover{translate:none}}';
+  /* NxS: Grau mit dezenten orangen Details */
+  st.textContent += ':root{--ora:#c9661f}@media(prefers-color-scheme:dark){:root{--ora:#e8904a}}' +
+    '.nm-ind{background:var(--ora)}header a:hover,.meta a:hover,footer a:hover{color:var(--ora)}' +
+    'input:focus,select:focus{box-shadow:0 0 0 2px color-mix(in srgb,var(--ora) 55%,transparent)}' +
+    '#updl .dot,.u .new{background:var(--ora)}::selection{background:color-mix(in srgb,var(--ora) 30%,transparent)}';
   document.head.appendChild(st);
 
   /* Unterstrich der Reiter gleitet zum gewählten Eintrag */

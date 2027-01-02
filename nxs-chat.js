@@ -489,11 +489,11 @@
 
   /* ---------- Oberfläche (Shadow DOM) ---------- */
   var host, root, btn, badge, panel, toastEl, bar, posS = jp(LS.getItem('nxs_chat_pos') || 'null', null) || { s: 'r', y: 0.55 };
-  var CSS = ':host{all:initial;--bg:#eceae6;--dbg:#fff;--fg:#161719;--mute:#5b5e63;--soft:#dedbd5;--c1:#7b8cc8;--c2:#c8a27b;--on:#4f8a5b}@media(prefers-color-scheme:dark){:host{--bg:#121315;--dbg:#000;--fg:#efeeeb;--mute:#9da0a6;--soft:#222428;--on:var(--on)}}*{box-sizing:border-box;font-family:Barlow,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;-webkit-tap-highlight-color:transparent}' +
-    '#b{position:fixed;width:34px;height:76px;color:#2b1a10;display:flex;align-items:center;justify-content:center;cursor:pointer;touch-action:none;user-select:none;z-index:2;outline:none;transition:scale .4s cubic-bezier(.34,1.56,.64,1)}' +
-    '#b>svg.liq{position:absolute;inset:0;width:34px;height:76px;overflow:visible;fill:#e8915a;filter:drop-shadow(0 2px 6px rgba(120,60,20,.28));transition:fill .25s}#b.l>svg.liq{transform:scaleX(-1)}' +
-    '#b>svg:not(.liq){position:relative;margin-left:8px}#b.l>svg:not(.liq){margin:0 8px 0 0}#b:hover{scale:1.08 1}#b:active{scale:.94 1.04}#b:hover>svg.liq{fill:#ee9c66}#b:focus-visible>svg.liq{stroke:var(--fg);stroke-width:2}' +
-    '#b.free{width:46px;height:46px;border-radius:50%;background:#e8915a;box-shadow:0 8px 20px rgba(120,60,20,.35)}#b.free>svg.liq{display:none}#b.free>svg:not(.liq){margin:0}#b.c>svg.liq{fill:#6fae7d}' +
+  var CSS = ':host{all:initial;--bg:#eceae6;--dbg:#fff;--fg:#161719;--mute:#5b5e63;--soft:#dedbd5;--c1:#c4763c;--c2:#d98a4b;--drop:#d6d3ce;--ora:#c9661f;--on:#4f8a5b}@media(prefers-color-scheme:dark){:host{--bg:#121315;--dbg:#000;--fg:#efeeeb;--mute:#9da0a6;--soft:#222428;--drop:#2d2f34;--ora:#e8904a;--on:var(--on)}}*{box-sizing:border-box;font-family:Barlow,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;-webkit-tap-highlight-color:transparent}' +
+    '#b{position:fixed;width:34px;height:76px;color:var(--ora);display:flex;align-items:center;justify-content:center;cursor:pointer;touch-action:none;user-select:none;z-index:2;outline:none;transition:scale .4s cubic-bezier(.34,1.56,.64,1)}' +
+    '#b>svg.liq{position:absolute;inset:0;width:34px;height:76px;overflow:visible;fill:var(--drop);filter:drop-shadow(0 2px 5px rgba(0,0,0,.22));transition:fill .25s}#b.l>svg.liq{transform:scaleX(-1)}' +
+    '#b>svg:not(.liq){position:relative;margin-left:8px}#b.l>svg:not(.liq){margin:0 8px 0 0}#b:hover{scale:1.08 1}#b:active{scale:.94 1.04}#b:hover>svg.liq{filter:drop-shadow(0 2px 8px rgba(0,0,0,.3))}#b:focus-visible>svg.liq{stroke:var(--fg);stroke-width:2}' +
+    '#b.free{width:46px;height:46px;border-radius:50%;background:var(--drop);box-shadow:0 8px 20px rgba(0,0,0,.3)}#b.free>svg.liq{display:none}#b.free>svg:not(.liq){margin:0}#b.c>svg.liq{fill:#6fae7d}' +
     '#b.snap{transition:left .45s cubic-bezier(.34,1.56,.64,1),top .45s cubic-bezier(.34,1.56,.64,1),scale .4s cubic-bezier(.34,1.56,.64,1)}#p.on~#b{visibility:hidden}' +
     '#n{position:absolute;top:8px;left:0;min-width:16px;height:16px;border-radius:8px;background:var(--c2);color:#161719;font-size:10px;line-height:16px;text-align:center;padding:0 4px;display:none}' +
     '#p{position:fixed;background:var(--bg);color:var(--fg);border:1px solid var(--soft);border-radius:16px;box-shadow:0 10px 32px rgba(0,0,0,.28);display:none;flex-direction:column;overflow:hidden;z-index:1;font-size:14px}' +
@@ -634,9 +634,10 @@
     var il = left ? 0 : p.width - BS, it = clamp(by - p.top, 0, p.height - BH);
     var o = { duration: 520, easing: 'cubic-bezier(.32,.72,0,1)', fill: 'both' };
     panel.style.boxShadow = 'none';
+    var drop = getComputedStyle(host).getPropertyValue('--drop').trim() || '#d6d3ce';
     var round = left ? '0px 38px 38px 0px' : '38px 0px 0px 38px';
     var a = [panel.animate([
-      { transform: 'translate(' + (bx - p.left - il) + 'px,' + (by - p.top - it) + 'px)', backgroundColor: '#e8915a', borderColor: '#e8915a', clipPath: 'inset(' + it + 'px ' + (p.width - BS - il) + 'px ' + (p.height - BH - it) + 'px ' + il + 'px round ' + round + ')' },
+      { transform: 'translate(' + (bx - p.left - il) + 'px,' + (by - p.top - it) + 'px)', backgroundColor: drop, borderColor: drop, clipPath: 'inset(' + it + 'px ' + (p.width - BS - il) + 'px ' + (p.height - BH - it) + 'px ' + il + 'px round ' + round + ')' },
       { offset: 0.5, backgroundColor: getComputedStyle(panel).backgroundColor },
       { transform: 'translate(0px,0px)', backgroundColor: getComputedStyle(panel).backgroundColor, clipPath: 'inset(0px 0px 0px 0px round 16px 16px 16px 16px)' }], o)];
     [].forEach.call(panel.children, function (c) {
