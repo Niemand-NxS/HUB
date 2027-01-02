@@ -113,4 +113,50 @@
   var st = document.createElement('style');
   st.textContent = 'body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:#808080;opacity:.24;-webkit-mask:' + url + ' 0 0/240px 240px;mask:' + url + ' 0 0/240px 240px}';
   document.head.appendChild(st);
+  // Szenen: Frühling = Äste wachsen von den Seiten, Sommer = warmes Licht, Herbst = bunte Blätter fallen
+  var still = window.matchMedia && matchMedia('(prefers-reduced-motion:reduce)').matches;
+  function layer(tag, css) { var e = document.createElement(tag); e.setAttribute('aria-hidden', 'true'); e.style.cssText = 'position:fixed;pointer-events:none;z-index:5;' + css; document.body.appendChild(e); return e; }
+  if (s === 'fruehling') {
+    var bloom = function (x, y, r, d, col) {
+      var p = ''; for (var i = 0; i < 5; i++) p += '<ellipse transform="rotate(' + i * 72 + ')" cy="-7" rx="4.6" ry="6.6" fill="' + col + '"/>';
+      return '<g transform="translate(' + x + ' ' + y + ') scale(' + r + ')"><g class="nb" style="animation-delay:' + d + 's">' + p + '<circle r="3" fill="#e8c262"/></g></g>';
+    };
+    var tw = function (d, w, del) { return '<path class="ng" pathLength="1" d="' + d + '" stroke-width="' + w + '" style="animation-delay:' + del + 's"/>'; };
+    var green = function (x, y, a, d) { return '<g transform="translate(' + x + ' ' + y + ') rotate(' + a + ')"><path class="nb" style="animation-delay:' + d + 's" d="M0 0C7-9 20-8 26 0C20 8 7 9 0 0z" fill="#8fae72"/></g>'; };
+    var branch = '<g fill="none" stroke="#7a6a5e" stroke-linecap="round">' + tw('M-6 70C50 78 80 120 130 128S205 118 245 145', 7, 0) + tw('M62 94C85 60 115 52 150 50', 4, .7) + tw('M122 127C135 165 160 190 192 196', 3.5, 1.1) + tw('M190 125C205 100 225 92 250 92', 2.5, 1.5) + '</g>' +
+      green(96, 66, -30, 1.5) + green(160, 123, 25, 1.9) + green(150, 180, 60, 2.1) + green(40, 76, 55, 1.2) +
+      bloom(150, 50, 1.2, 1.7, '#f0c4cf') + bloom(116, 56, .8, 1.5, '#fbe9ee') + bloom(245, 145, 1.1, 2.3, '#f0c4cf') + bloom(192, 196, 1.25, 2.4, '#fbe9ee') + bloom(250, 92, .85, 2.6, '#f0c4cf') + bloom(82, 110, .9, 1.4, '#fbe9ee') + bloom(205, 128, .7, 2.5, '#f0c4cf');
+    var svg = function (vb, css, inner) { layer('div', css).innerHTML = '<svg viewBox="' + vb + '" width="100%" style="display:block;overflow:visible">' + inner + '</svg>'; };
+    svg('0 0 270 220', 'left:0;top:12vh;width:min(30vw,300px)', branch);
+    svg('0 0 270 220', 'right:0;top:48vh;width:min(30vw,300px);transform:scaleX(-1)', branch);
+    var meadow = tw('M30 100Q26 70 34 48', 2.5, .4) + tw('M62 100Q70 80 66 66', 2.5, .8) + tw('M95 100Q92 88 100 78', 2.5, 1.1);
+    var m2 = '<g fill="none" stroke="#8fae72" stroke-linecap="round">' + meadow + '</g>' + bloom(34, 46, 1.2, 1.4, '#f0c4cf') + bloom(66, 64, 1, 1.8, '#c9c2ea') + bloom(100, 76, .8, 2, '#f6dd9a');
+    svg('0 0 130 100', 'left:0;bottom:0;width:min(20vw,150px)', m2);
+    svg('0 0 130 100', 'right:0;bottom:0;width:min(20vw,150px);transform:scaleX(-1)', m2);
+    var css = document.createElement('style');
+    css.textContent = '.ng{stroke-dasharray:1;stroke-dashoffset:1;animation:ngrow 1.6s cubic-bezier(.4,0,.2,1) forwards}.nb{transform-box:fill-box;transform-origin:center;scale:0;animation:nbloom .7s cubic-bezier(.34,1.56,.64,1) forwards}@keyframes ngrow{to{stroke-dashoffset:0}}@keyframes nbloom{to{scale:1}}@media(prefers-reduced-motion:reduce){.ng{animation:none;stroke-dashoffset:0}.nb{animation:none;scale:1}}';
+    document.head.appendChild(css);
+  }
+  if (s === 'sommer') {
+    layer('div', 'inset:0;background:radial-gradient(120% 90% at 85% -10%,rgba(255,214,130,.9),rgba(255,226,170,.45) 40%,rgba(255,240,210,.25) 75%);mix-blend-mode:soft-light');
+    layer('div', 'inset:0;background:radial-gradient(60% 50% at 90% -5%,rgba(255,220,140,.18),transparent 70%);mix-blend-mode:screen');
+  }
+  if (s === 'herbst' && !still) {
+    var cv = layer('canvas', 'inset:0;width:100%;height:100%'), x = cv.getContext('2d'), W, H, COLS = ['#c4572f', '#d98a2b', '#b8342c', '#d6b13a', '#8f5a2c', '#7f8c3a'];
+    var size = function () { var r = Math.min(2, window.devicePixelRatio || 1); W = innerWidth; H = innerHeight; cv.width = W * r; cv.height = H * r; x.setTransform(r, 0, 0, r, 0, 0); };
+    size(); addEventListener('resize', size);
+    var make = function (top) { return { x: Math.random() * W, y: top ? -20 : Math.random() * H, s: .45 + Math.random() * .5, v: 22 + Math.random() * 30, a: Math.random() * 6.3, w: Math.random() * 2 - 1, p: Math.random() * 6.3, c: COLS[Math.random() * COLS.length | 0] }; };
+    var L = []; for (var i = 0, N = Math.min(28, W / 38 | 0); i < N; i++) L.push(make(false));
+    var leaf = new Path2D('M0-16C12-9 13 6 0 13C-13 6-12-9 0-16z'), vein = new Path2D('M0-11V19'), last = 0;
+    requestAnimationFrame(function step(t) {
+      var dt = Math.min(.05, (t - last) / 1000); last = t; x.clearRect(0, 0, W, H);
+      L.forEach(function (f, i) {
+        f.y += f.v * dt; f.p += dt * 1.4; f.x += Math.sin(f.p) * 28 * dt; f.a += f.w * dt;
+        if (f.y > H + 20) L[i] = f = make(true);
+        x.save(); x.translate(f.x, f.y); x.rotate(f.a); x.scale(f.s * (.4 + .6 * Math.abs(Math.cos(f.p * .8))), f.s);
+        x.globalAlpha = .85; x.fillStyle = f.c; x.fill(leaf); x.strokeStyle = 'rgba(60,35,20,.45)'; x.lineWidth = 1.2; x.stroke(vein); x.restore();
+      });
+      requestAnimationFrame(step);
+    });
+  }
 })();
