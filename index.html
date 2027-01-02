@@ -92,7 +92,7 @@ html{scroll-behavior:smooth}
 .grid li.re{animation:rise .6s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i,0)*45ms)}
 .card img{transition:transform .5s cubic-bezier(.2,.8,.2,1),box-shadow .5s}.card:hover img,.card:focus-visible img{box-shadow:0 18px 36px rgba(0,0,0,.2)}
 button,.hbtn b,.tabs button{transition:background .25s,color .25s,box-shadow .25s,transform .25s}.hero .slide b{transition:transform .3s cubic-bezier(.2,.8,.2,1)}.hero .slide:hover b{transform:translateX(4px)}
-dialog[open]{animation:dIn .18s cubic-bezier(.2,.8,.2,1)}dialog.out{animation:dOut .12s ease-in forwards}
+dialog[open]{animation:dIn .18s cubic-bezier(.2,.8,.2,1)}dialog.out{animation:dOut .12s ease-in forwards}dialog.out.back{animation:dOut .14s ease-in .16s forwards}dialog.out.back #di{z-index:7;position:relative}dialog.out.back .page>:not(#di),dialog.out.back .blobs{opacity:0;transition:opacity .2s}
 dialog[open] .page>*{animation:fadeIn .2s ease both}@keyframes fadeIn{from{opacity:0}}
 
 .car #ds img{transition:transform .4s cubic-bezier(.2,.8,.2,1),opacity .4s}.car #ds img:hover{transform:scale(1.015)}
@@ -149,7 +149,7 @@ dialog.sc .page>#di{aspect-ratio:4/3}dialog.sc h2{font-size:clamp(1.8rem,4vw,3re
 .grid li.off,.sgrid li.off{display:none!important}.grid li.wt a.card,.sgrid li.wt a.card{opacity:.55;filter:grayscale(.6)}.tg.w{border-color:var(--tx);color:var(--tx);font-weight:600}
 .grid li,.sgrid li{position:relative}.fav{position:absolute;top:8px;right:8px;z-index:3;width:34px;height:34px;border-radius:50%;border:0;background:rgba(18,19,21,.55);color:#fff;font-size:18px;line-height:34px;padding:0;cursor:pointer}.fav[aria-pressed=true]{color:#f0b35a}.fav:hover{background:rgba(18,19,21,.8)}header .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#c8323a;margin-left:5px;vertical-align:middle}header .dot[hidden]{display:none}.cont{margin:0 0 18px}.cont h2{font-size:1.1rem;margin:0 0 8px}.cont .row{display:flex;gap:12px;overflow-x:auto;padding-bottom:6px;scroll-snap-type:x proximity}.cont a{flex:0 0 150px;text-decoration:none;color:inherit;scroll-snap-align:start}.cont img{width:150px;aspect-ratio:16/10;object-fit:cover;border-radius:6px;background:var(--soft);display:block}.cont b{display:block;font-size:.9rem;margin-top:4px;line-height:1.25}.cont small{color:var(--mute)}
 </style></head><body><div class="w">
-<header><img src="nxs.png" alt="NxS"><h1>HUB</h1><button id="accb">Anmelden</button><button id="snowb" aria-pressed="true" title="Schnee an/aus">❄ Schnee</button><a href="updates.html" id="updl">Updates<i class="dot" hidden></i></a></header>
+<header><img src="nxs.png" alt="NxS"><h1>HUB</h1><button id="accb">Anmelden</button><button id="snowb" aria-pressed="true" title="Schnee an/aus">Schnee</button><a href="updates.html" id="updl">Updates<i class="dot" hidden></i></a></header>
 <div id="cd" role="timer" aria-label="Countdown bis Silvester" hidden></div>
 <main><section class="hero" id="hero" aria-label="Empfohlen"><div class="blobs" aria-hidden="true"><i></i><i></i><i></i></div><a class="slide" id="hs" href="#"><div class="himg"><img id="hi" alt="" width="640" height="400"></div><div class="htx"><span class="kick" id="hk"></span><h2 id="ht"></h2><p id="hp"></p><span class="hbtn"><b>Jetzt spielen</b><em>Mehr erfahren</em></span></div></a></section>
 <script>/* Saison-Design nach Datum */
@@ -275,9 +275,11 @@ const EZ='cubic-bezier(.2,.8,.2,1)';
 function flip(from,to){const dx=from.left-to.left,dy=from.top-to.top,sx=from.width/to.width,sy=from.height/to.height;return[{transformOrigin:'0 0',transform:`translate(${dx}px,${dy}px) scale(${sx},${sy})`},{transformOrigin:'0 0',transform:'none'}]}
 function morphOpen(a){srcImg=a.querySelector('img');const from=srcImg.getBoundingClientRect();d.classList.add('morph');d.showModal();d.scrollTop=0;const di=g('di');
 if(!calm&&from.width){const to=di.getBoundingClientRect();srcImg.style.visibility='hidden';const an=di.animate(flip(from,to),{duration:260,easing:EZ});an.onfinish=an.oncancel=()=>{srcImg.style.visibility=''}}else{d.classList.remove('morph')}}
-const closeD=()=>{if(!d.open||d.classList.contains('out'))return;d.classList.add('out');if(srcImg)srcImg.style.visibility='';
-setTimeout(()=>{d.close();d.classList.remove('out','morph')},calm?0:120)};d.querySelector('.x').onclick=closeD;d.addEventListener('cancel',e=>{e.preventDefault();closeD()});
-const _show=show;show=function(){_show();let k=0;document.querySelectorAll('.grid li').forEach(l=>{if(l.hidden)return;l.classList.add('in');l.classList.remove('re');void l.offsetWidth;l.style.setProperty('--i',k++);l.classList.add('re')})};</script><script>
+const closeD=()=>{if(!d.open||d.classList.contains('out'))return;const di=g('di'),to=srcImg&&srcImg.isConnected&&srcImg.getBoundingClientRect(),from=di.getBoundingClientRect();
+const back=!calm&&to&&to.width&&to.bottom>0&&to.top<innerHeight&&from.width&&from.bottom>0;
+d.classList.add('out');if(back){d.classList.add('back');srcImg.style.visibility='hidden';di.animate([flip(to,from)[1],flip(to,from)[0]],{duration:300,easing:'cubic-bezier(.32,.72,0,1)',fill:'forwards'})}
+setTimeout(()=>{d.close();d.classList.remove('out','morph','back');di.getAnimations().forEach(a=>a.cancel());if(srcImg)srcImg.style.visibility=''},calm?0:back?300:120)};d.querySelector('.x').onclick=closeD;d.addEventListener('cancel',e=>{e.preventDefault();closeD()});
+const _show=show;show=function(){_show();let k=0;document.querySelectorAll('.grid li').forEach(l=>{if(l.hidden)return;l.classList.add('in');l.style.setProperty('--i',0)})};</script><script>
 (()=>{const R=document.documentElement,calm=matchMedia('(prefers-reduced-motion:reduce)').matches;let on=true;
 try{on=localStorage.getItem('nxs_snow')!=='0'}catch(e){}
 const b=document.getElementById('snowb');
@@ -437,7 +439,7 @@ addEventListener('keydown',e=>{if(e.key=='Tab'||e.key.startsWith('Arrow'))docume
 <script>/* Countdown bis Silvester (Ortszeit) */
 (()=>{const el=document.getElementById('cd'),now=new Date(),Y=now.getMonth()==11?now.getFullYear()+1:now.getFullYear(),end=new Date(Y,0,1),over=new Date(Y,0,2);
 function tick(){const n=new Date();if(SEASON!=='silvester'||n>=over){el.hidden=true;return}el.hidden=false;
-if(n>=end){el.innerHTML='<div><h2>Frohes neues Jahr '+Y+'! 🎆</h2><p>Viel Spaß beim Spielen</p></div>';return}
+if(n>=end){el.innerHTML='<div><h2>Frohes neues Jahr '+Y+'!</h2><p>Viel Spaß beim Spielen</p></div>';return}
 let s=Math.floor((end-n)/1000);const v=[Math.floor(s/86400),Math.floor(s/3600)%24,Math.floor(s/60)%60,s%60];
 if(!el.querySelector('ol')){const burst=(x,y,r,c)=>'<svg x="'+x+'%" y="'+y+'%" overflow="visible" stroke="'+c+'" stroke-width="2" stroke-linecap="round" opacity=".55">'+Array.from({length:12},(_,i)=>'<line x1="0" y1="'+r*.45+'" x2="0" y2="'+(i%2?r*.75:r)+'" transform="rotate('+i*30+')"/>').join('')+'</svg>';
 el.innerHTML='<svg aria-hidden="true">'+burst(38,24,26,'#e6c277')+burst(44,72,14,'#e8958a')+burst(97,14,20,'#9fc0e8')+'</svg><div><h2>Bald ist <em>'+Y+'</em></h2><p>'+new Date(Y-1,11,31).toLocaleDateString('de-DE',{weekday:'long'})+', 31. Dezember, um Mitternacht</p><p><a href="https://niemand-nxs.github.io/Silvesternacht/" style="color:#e6c277">Jetzt schon Feuerwerk zünden →</a></p></div><ol>'+['Tage','Stunden','Minuten','Sekunden'].map(l=>'<li><b></b><small>'+l+'</small></li>').join('')+'</ol><i aria-hidden="true"></i>'}
@@ -467,7 +469,7 @@ requestAnimationFrame(frame)})();</script>
 <script>/* Daumen hoch / runter auf der Infoseite (Sammlung hubVotes) */
 (()=>{const da=document.getElementById('da'),K='AIzaSyCiMQjFS-J8J8yQKyBiod51qoAEccQjCGM',P='https://firestore.googleapis.com/v1/projects/hub-infos/databases/(default)/documents';
 const el=document.createElement('div');el.id='vote';el.hidden=true;el.setAttribute('role','group');el.setAttribute('aria-label','Bewertung');
-el.innerHTML='<button type="button" data-v="1" aria-label="Gefällt mir">👍 <span></span></button><button type="button" data-v="-1" aria-label="Gefällt mir nicht">👎 <span></span></button><small></small>';da.parentElement.after(el);
+el.innerHTML='<button type="button" data-v="1" aria-label="Gefällt mir"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 11v9H4v-9h3Zm0 0 4-8a2.5 2.5 0 0 1 2.5 2.5V9h5a2 2 0 0 1 2 2.3l-1.3 7A2 2 0 0 1 17.2 20H7"/></svg><span></span></button><button type="button" data-v="-1" aria-label="Gefällt mir nicht"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="transform:rotate(180deg)"><path d="M7 11v9H4v-9h3Zm0 0 4-8a2.5 2.5 0 0 1 2.5 2.5V9h5a2 2 0 0 1 2 2.3l-1.3 7A2 2 0 0 1 17.2 20H7"/></svg><span></span></button><small></small>';da.parentElement.after(el);
 const bt=[...el.querySelectorAll('button')],msg=el.querySelector('small');let g='',mine=0,n=[0,0],run=0,busy=false;
 const str=v=>({stringValue:v}),eq=(f,v)=>({fieldFilter:{field:{fieldPath:f},op:'EQUAL',value:v}});
 async function count(k,v){const r=await fetch(P+':runAggregationQuery?key='+K,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({structuredAggregationQuery:{structuredQuery:{from:[{collectionId:'hubVotes'}],where:{compositeFilter:{op:'AND',filters:[eq('g',str(k)),eq('v',{integerValue:String(v)})]}}},aggregations:[{alias:'n',count:{}}]}})});if(!r.ok)throw r.status;return +(await r.json())[0].result.aggregateFields.n.integerValue}
@@ -480,4 +482,5 @@ busy=true;const v=+b.dataset.v,nv=mine==v?0:v,k=g,url=P+'/hubVotes/'+encodeURICo
 try{const r=await fetch(url,nv?{method:'PATCH',headers:h,body:JSON.stringify({fields:{g:str(k),v:{integerValue:String(nv)},uid:str(a.uid)}})}:{method:'DELETE',headers:h});if(!r.ok)throw r.status;
 if(k===g){if(mine)n[mine==1?0:1]--;if(nv)n[nv==1?0:1]++;mine=nv;msg.textContent='';paint()}}catch(e){msg.textContent='Hat nicht geklappt.'}busy=false});
 new MutationObserver(load).observe(da,{attributes:true,attributeFilter:['href']});})();</script>
+<script src="nxs-motion.js"></script>
 </body></html>
