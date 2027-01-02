@@ -157,6 +157,17 @@ service cloud.firestore {
     }
 
     // Updates der Spiele (Wann und Was): lesen darf jeder, schreiben nur Admins
+    // Daumen hoch/runter: alle dürfen zählen, jeder nur die eigene Stimme setzen oder löschen
+    match /hubVotes/{id} {
+      allow read: if true;
+      allow create, update: if request.auth != null
+        && request.resource.data.keys().hasOnly(['g', 'v', 'uid'])
+        && request.resource.data.g is string && request.resource.data.g.size() <= 80
+        && request.resource.data.uid == request.auth.uid
+        && id == request.resource.data.g + '__' + request.auth.uid
+        && request.resource.data.v in [1, -1];
+      allow delete: if request.auth != null && resource.data.uid == request.auth.uid;
+    }
     match /hubUpdates/{id} {
       allow read: if true;
       allow write: if isAdmin();
