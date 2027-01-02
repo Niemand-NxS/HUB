@@ -80,3 +80,37 @@
   window.addEventListener('DOMContentLoaded', init);
   new MutationObserver(init).observe(document.body || document.documentElement, { childList: true, subtree: true });
 })();
+
+// Saisonmuster: dezent, grau, in den Hintergrund eingewebt. Vorschau: ?season=winter|fruehling|sommer|herbst|xmas|silvester|halloween|ostern
+(function () {
+  var d = new Date(), m = d.getMonth() + 1, t = d.getDate(), y = d.getFullYear();
+  var a = y % 19, b = Math.floor(y / 100), c = y % 100, h = (19 * a + b - Math.floor(b / 4) - Math.floor((b - Math.floor((b + 8) / 25) + 1) / 3) + 15) % 30,
+    l = (32 + 2 * (b % 4) + 2 * Math.floor(c / 4) - h - c % 4) % 7, n = Math.floor((a + 11 * h + 22 * l) / 451), em = Math.floor((h + l - 7 * n + 114) / 31), ed = (h + l - 7 * n + 114) % 31 + 1;
+  var diff = Math.round((new Date(y, m - 1, t) - new Date(y, em - 1, ed)) / 864e5);
+  var s = (m === 12 && t <= 26) ? 'xmas' : (m === 12 && t >= 27) || (m === 1 && t === 1) ? 'silvester' : (m === 10 && t >= 24) ? 'halloween' : (diff >= -7 && diff <= 1) ? 'ostern'
+    : m === 12 || m <= 2 ? 'winter' : m <= 5 ? 'fruehling' : m <= 8 ? 'sommer' : 'herbst';
+  var P = {
+    // Formen liegen um den Nullpunkt, ungefähr 28 Einheiten groß
+    flake: '<path id="f" d="M0 0V-14M0-9l-4-4M0-9l4-4"/>',
+    winter: function () { var o = ''; for (var i = 0; i < 6; i++) o += '<path transform="rotate(' + i * 60 + ')" d="M0 0V-14M0-8l-4-4M0-8l4-4"/>'; return o; },
+    tree: '<path d="M0-14l8 10h-4l7 9H-11l7-9h-4zM0 5v7"/>',
+    burst: function () { var o = ''; for (var i = 0; i < 10; i++) o += '<path transform="rotate(' + i * 36 + ')" d="M0-6V-14"/>'; return o + '<circle r="1.5"/>'; },
+    bat: '<path d="M0-3q2-4 3 0q6-5 12-2q-4 2-3 7q-4-3-6 1q-3-3-6 2q-3-5-6-2q-2-4-6-1q1-5-3-7q6-3 12 2q1-4 3 0z"/>',
+    pumpkin: '<ellipse cy="2" rx="13" ry="10"/><ellipse cy="2" rx="6" ry="10"/><path d="M0-8q0-5 5-6"/>',
+    egg: '<path d="M0-14c6 0 10 10 10 16a10 11 0 0 1-20 0c0-6 4-16 10-16zM-9-1l4 3 5-4 5 4 4-3"/>',
+    flower: function () { var o = ''; for (var i = 0; i < 5; i++) o += '<ellipse transform="rotate(' + i * 72 + ')" cy="-8" rx="4.5" ry="6.5"/>'; return o + '<circle r="2.5"/>'; },
+    sun: function () { var o = '<circle r="6"/>'; for (var i = 0; i < 8; i++) o += '<path transform="rotate(' + i * 45 + ')" d="M0-10V-14"/>'; return o; },
+    wave: '<path d="M-14 0q3.500-6 7 0t7 0t7 0t7 0"/>',
+    leaf: '<path d="M0-14C11-7 11 5 0 11C-11 5-11-7 0-14zM0-9V15M0-2l5-4M0 4l-5-4"/>'
+  };
+  var KIND = { winter: ['winter', 'winter'], xmas: ['winter', 'tree'], silvester: ['burst', 'winter'], halloween: ['pumpkin', 'bat'], ostern: ['egg', 'flower'], fruehling: ['flower', 'leaf'], sommer: ['sun', 'wave'], herbst: ['leaf', 'leaf'] };
+  var q = new URLSearchParams(location.search).get('season'); if (KIND[q]) s = q;
+  var get = function (k) { return typeof P[k] === 'function' ? P[k]() : P[k]; };
+  // [x, y, Drehung, Größe, Form] – am Kachelrand bleibt Platz, damit nichts abgeschnitten wird
+  var g = [[34, 40, 0, 1, 0], [128, 24, 25, .6, 1], [196, 78, -15, .9, 0], [92, 100, 15, .75, 1], [36, 162, -30, .65, 0], [150, 158, 10, 1.05, 1], [210, 208, 35, .6, 0], [88, 212, -10, .8, 1]]
+    .map(function (p) { return '<g transform="translate(' + p[0] + ' ' + p[1] + ') rotate(' + p[2] + ') scale(' + p[3] + ')">' + get(KIND[s][p[4]]) + '</g>'; }).join('');
+  var url = 'url("data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="240" height="240" fill="none" stroke="#000" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">' + g + '</svg>') + '")';
+  var st = document.createElement('style');
+  st.textContent = 'body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:#808080;opacity:.24;-webkit-mask:' + url + ' 0 0/240px 240px;mask:' + url + ' 0 0/240px 240px}';
+  document.head.appendChild(st);
+})();
