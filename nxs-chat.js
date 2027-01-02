@@ -497,7 +497,7 @@
     '#b.snap{transition:left .45s cubic-bezier(.34,1.56,.64,1),top .45s cubic-bezier(.34,1.56,.64,1),scale .4s cubic-bezier(.34,1.56,.64,1)}#p.on~#b{visibility:hidden}' +
     '#n{position:absolute;top:8px;left:0;min-width:16px;height:16px;border-radius:8px;background:var(--c2);color:#161719;font-size:10px;line-height:16px;text-align:center;padding:0 4px;display:none}' +
     '#p{position:fixed;background:var(--bg);color:var(--fg);border:1px solid var(--soft);border-radius:16px;box-shadow:0 10px 32px rgba(0,0,0,.28);display:none;flex-direction:column;overflow:hidden;z-index:1;font-size:14px}' +
-    '#b.l #n{left:auto;right:0}#p.on{display:flex}#p{transition:box-shadow .3s}' +
+    '#p.full{border:0;border-radius:0;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px);box-sizing:border-box}#b.l #n{left:auto;right:0}#p.on{display:flex}#p{transition:box-shadow .3s}' +
     '.hd{display:flex;align-items:center;gap:6px;padding:8px 10px;border-bottom:1px solid var(--soft);min-height:44px}.hd b{flex:1;font-family:Barlow Condensed,Barlow,sans-serif;font-size:19px;letter-spacing:.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.hd small{display:block;font-weight:400;color:var(--mute);font-size:11px}' +
     'button{background:none;border:0;color:inherit;cursor:pointer;padding:6px;border-radius:8px;display:inline-flex;align-items:center;gap:6px;font-size:13px}button:hover{background:var(--soft)}button{font-weight:500}' +
     '.tabs{display:flex;border-bottom:1px solid var(--soft)}.tabs button{flex:1;justify-content:center;border-radius:0;padding:9px;color:var(--mute)}.tabs button.a{color:var(--fg);box-shadow:inset 0 -2px var(--fg)}' +
@@ -574,16 +574,27 @@
     addEventListener('resize', place);
     if (gated) { gate(); setInterval(gate, 350); }
   }
+  var full = false; try { full = LS.getItem('nxs_chat_full') === '1'; } catch (e) { }
+  function toggleFull() {
+    stopMorph();
+    var a = panel.getBoundingClientRect();
+    full = !full; try { LS.setItem('nxs_chat_full', full ? '1' : '0'); } catch (e) { }
+    place(); render();
+    if (!panel.animate || (window.matchMedia && matchMedia('(prefers-reduced-motion:reduce)').matches)) return;
+    var b = panel.getBoundingClientRect(), px = function (r) { return { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px', borderRadius: r.width >= innerWidth ? '0px' : '16px' }; };
+    panel.animate([px(a), px(b)], { duration: 480, easing: 'cubic-bezier(.32,.72,0,1)' });
+  }
   var BS = 34, BH = 76;   // Breite und Höhe des Tropfens am Rand
   function place() {
     var W = innerWidth, H = innerHeight, y = clamp(posS.y * H, 8, H - BH - 8), x = posS.s === 'l' ? 0 : W - BS;
     btn.classList.toggle('l', posS.s === 'l');
     btn.style.left = x + 'px'; btn.style.top = y + 'px';
-    var pw = Math.min(340, W - 16), ph = Math.min(470, H - 16);
+    var M = W < 520 ? 14 : 22;   // Abstand des Fensters zum Rand
+    var pw = full ? W : Math.min(340, W - 2 * M), ph = full ? H : Math.min(470, H - 2 * M);
+    panel.classList.toggle('full', full);
     panel.style.width = pw + 'px'; panel.style.height = ph + 'px';
-    var px = posS.s === 'l' ? 8 : W - pw - 8;   // der Knopf wird selbst zum Fenster
-    if (px < 8 || px + pw > W - 8) px = clamp(px, 8, W - pw - 8);
-    panel.style.left = px + 'px'; panel.style.top = clamp(y + BH / 2 - ph / 2, 8, H - ph - 8) + 'px';
+    panel.style.left = (full ? 0 : posS.s === 'l' ? M : W - pw - M) + 'px';   // der Knopf wird selbst zum Fenster
+    panel.style.top = (full ? 0 : clamp(y + BH / 2 - ph / 2, M, H - ph - M)) + 'px';
     var cbx = posS.s === 'l' ? x : null;
     bar.style.top = clamp(y + BH + 6, 8, H - 44) + 'px';
     if (posS.s === 'l') { bar.style.left = '6px'; bar.style.right = 'auto'; } else { bar.style.right = '6px'; bar.style.left = 'auto'; }
@@ -632,16 +643,21 @@
     var p = panel.getBoundingClientRect(), bx = parseFloat(btn.style.left), by = parseFloat(btn.style.top);
     var left = bx + BS / 2 < p.left + p.width / 2;   // Seite des Fensters, auf der der Knopf sitzt
     var il = left ? 0 : p.width - BS, it = clamp(by - p.top, 0, p.height - BH);
-    var o = { duration: 520, easing: 'cubic-bezier(.32,.72,0,1)', fill: 'both' };
+    var o = { duration: 760, easing: 'linear', fill: 'both' };
     panel.style.boxShadow = 'none';
     var drop = getComputedStyle(host).getPropertyValue('--drop').trim() || '#d6d3ce';
     var round = left ? '0px 38px 38px 0px' : '38px 0px 0px 38px';
+    var bg = getComputedStyle(panel).backgroundColor, end = full ? '0px' : '16px';
+    // Zwischenschritt: der Tropfen löst sich vom Rand und wird eine runde Perle, erst dann geht das Fenster auf
+    var D = 58, cl = clamp((left ? 20 : innerWidth - 20 - D) - p.left, 0, p.width - D), ct = clamp(by + BH / 2 - D / 2 - p.top, 0, p.height - D);
+    var cut = function (t, l, w, ht, r) { return 'inset(' + t + 'px ' + (p.width - l - w) + 'px ' + (p.height - t - ht) + 'px ' + l + 'px round ' + r + ')'; };
     var a = [panel.animate([
-      { transform: 'translate(' + (bx - p.left - il) + 'px,' + (by - p.top - it) + 'px)', backgroundColor: drop, borderColor: drop, clipPath: 'inset(' + it + 'px ' + (p.width - BS - il) + 'px ' + (p.height - BH - it) + 'px ' + il + 'px round ' + round + ')' },
-      { offset: 0.5, backgroundColor: getComputedStyle(panel).backgroundColor },
-      { transform: 'translate(0px,0px)', backgroundColor: getComputedStyle(panel).backgroundColor, clipPath: 'inset(0px 0px 0px 0px round 16px 16px 16px 16px)' }], o)];
+      { transform: 'translate(' + (bx - p.left - il) + 'px,' + (by - p.top - it) + 'px)', backgroundColor: drop, borderColor: drop, clipPath: cut(it, il, BS, BH, round), easing: 'cubic-bezier(.4,0,.2,1)' },
+      { offset: 0.34, transform: 'translate(0px,0px)', backgroundColor: drop, borderColor: drop, clipPath: cut(ct, cl, D, D, '29px 29px 29px 29px'), easing: 'cubic-bezier(.45,0,.15,1)' },
+      { offset: 0.75, backgroundColor: bg },
+      { transform: 'translate(0px,0px)', backgroundColor: bg, clipPath: cut(0, 0, p.width, p.height, end + ' ' + end + ' ' + end + ' ' + end) }], o)];
     [].forEach.call(panel.children, function (c) {
-      a.push(c.animate([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 0, transform: 'translateY(8px)', offset: 0.12 }, { opacity: 1, transform: 'none', offset: 0.65 }, { opacity: 1, transform: 'none' }], o));
+      a.push(c.animate([{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 0, transform: 'translateY(10px)', offset: 0.46 }, { opacity: 1, transform: 'none', offset: 0.9 }, { opacity: 1, transform: 'none' }], o));
     });
     mo = { a: a, show: show };
     a[0].onfinish = function () { var s = mo.show; stopMorph(); if (!s) panel.classList.remove('on'); };
@@ -690,7 +706,12 @@
     var old = panel.querySelector('.cb'); if (old) old.replaceWith(callBanner());
   }
   function av(u, isG) { var a = h('div', { class: 'av', text: (isG ? '#' : (nameOf(u)[0] || '?')).toUpperCase() }); if (!isG && online(u)) a.appendChild(h('i')); return a; }
-  function header(title, sub, left, right) { return h('div', { class: 'hd' }, left || null, h('b', {}, title, sub ? h('small', { text: sub }) : null), right || null, h('button', { onclick: function () { toggle(false); }, 'aria-label': 'Schließen' }, icon('x'))); }
+  function fsButton() {
+    var b = h('button', { onclick: toggleFull, 'aria-label': full ? 'Vollbild verlassen' : 'Vollbild', title: full ? 'Vollbild verlassen' : 'Vollbild' });
+    b.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + (full ? 'M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5' : 'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5') + '"/></svg>';
+    return b;
+  }
+  function header(title, sub, left, right) { return h('div', { class: 'hd' }, left || null, h('b', {}, title, sub ? h('small', { text: sub }) : null), right || null, fsButton(), h('button', { onclick: function () { toggle(false); }, 'aria-label': 'Schließen' }, icon('x'))); }
   function pad(n) { return n < 10 ? '0' + n : '' + n; }
   function fmtT(ts) { var d = new Date(ts); return pad(d.getHours()) + ':' + pad(d.getMinutes()); }
   function dayKey(ts) { var d = new Date(ts); return d.getFullYear() * 10000 + d.getMonth() * 100 + d.getDate(); }
