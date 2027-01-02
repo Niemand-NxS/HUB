@@ -1,5 +1,11 @@
 [
 {
+"g": "ideallinie",
+"gt": "Ideallinie",
+"text": "Online: Host wählt Modus, Strecke, Runden, Auto, Zeit und Wetter; Verbindungsfehler behoben; Crash-Derby und Ohne Regeln online",
+"ts": 1798898850000
+},
+{
 "g": "whiteout",
 "gt": "WHITEOUT",
 "text": "NxS Chat eingebaut · WHITEOUT: erste spielbare Version mit Thumbnail",
@@ -892,11 +898,5 @@
 "gt": "RTG",
 "text": "Screenshots für den NxS HUB",
 "ts": 1796483946000
-},
-{
-"g": "spyder",
-"gt": "SPYDER",
-"text": "Thumbnail: echtes SPYDER-Logo und blauere Farbgebung · Neues Thumbnail: Spinne in CJ-City bei Nacht, Titel in Bruno Ace SC (1280x800) · Thumbnail für den NxS HUB",
-"ts": 1796421565000
 }
 ]
